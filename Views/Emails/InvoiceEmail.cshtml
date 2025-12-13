@@ -1,0 +1,128 @@
+﻿@model WebApplication4.Models.Emails.InvoiceEmailModel
+@{
+    // ✅ CHỐT: không dùng layout web
+    Layout = null;
+
+    var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    string Money(decimal v) => string.Format(vi, "{0:c0}", v);
+    string DT(DateTime d) => d.ToString("dd/MM/yyyy");
+    string TM(DateTime d) => d.ToString("HH:mm");
+}
+
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Hóa đơn đặt phòng</title>
+</head>
+
+<body style="margin:0;padding:24px;background:#f3f5f7;font-family:Arial,Helvetica,sans-serif;color:#111;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="640" cellpadding="0" cellspacing="0"
+                       style="border-collapse:collapse;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.08);">
+
+                    <!-- Header -->
+                    <tr>
+                        <td style="padding:20px 24px;background:#0d6efd;color:#fff;">
+                            <div style="font-size:18px;font-weight:700;">Web Booking</div>
+                            <div style="font-size:13px;opacity:.9;margin-top:4px;">Hóa đơn đặt phòng</div>
+                        </td>
+                    </tr>
+
+                    <!-- Body -->
+                    <tr>
+                        <td style="padding:24px;">
+                            <h2 style="margin:0 0 12px;font-size:20px;">Hóa đơn đặt phòng</h2>
+
+                            <div style="font-size:14px;line-height:1.6;margin-bottom:16px;">
+                                Xin chào <b>@(string.IsNullOrWhiteSpace(Model.CustomerName) ? "Quý khách" : Model.CustomerName)</b>,
+                                dưới đây là thông tin hóa đơn đặt phòng của bạn.
+                            </div>
+
+                            <!-- Info block -->
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                   style="border-collapse:collapse;background:#f8f9fa;border:1px solid #e9ecef;border-radius:10px;">
+                                <tr>
+                                    <td style="padding:14px 16px;font-size:14px;line-height:1.7;">
+                                        <div><b>Khách hàng:</b> @Model.CustomerName (@Model.CustomerEmail)</div>
+                                        <div><b>Phòng:</b> @Model.RoomName</div>
+                                        <div><b>Địa điểm:</b> @Model.Building</div>
+                                        <div><b>Ngày:</b> @DT(Model.StartTime)</div>
+                                        <div><b>Giờ:</b> @TM(Model.StartTime) – @TM(Model.EndTime)</div>
+                                        <div><b>Mã đặt chỗ:</b> @Model.BookingCode</div>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <div style="height:16px;"></div>
+
+                            <!-- Totals -->
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+                                <tr>
+                                    <td style="padding:10px 0;border-bottom:1px solid #eee;font-size:14px;">Tạm tính</td>
+                                    <td align="right" style="padding:10px 0;border-bottom:1px solid #eee;font-size:14px;">
+                                        @Money(Model.Subtotal)
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td style="padding:10px 0;border-bottom:1px solid #eee;font-size:14px;">
+                                        Mã giảm giá
+                                    </td>
+                                    <td align="right" style="padding:10px 0;border-bottom:1px solid #eee;font-size:14px;color:#dc3545;">
+                                        @if (Model.Discount > 0)
+                                        {
+                                            @("-" + Money(Model.Discount))
+                                        }
+                                        else
+                                        {
+                                            @("0 đ")
+                                        }
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td style="padding:12px 0;font-size:16px;font-weight:700;">Tổng thanh toán</td>
+                                    <td align="right" style="padding:12px 0;font-size:16px;font-weight:700;">
+                                        @Money(Model.Total)
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <div style="height:16px;"></div>
+
+                            @if (!string.IsNullOrWhiteSpace(Model.ManageUrl) && Model.ManageUrl != "#")
+                            {
+                                <div style="text-align:center;margin-top:10px;">
+                                    <a href="@Model.ManageUrl"
+                                       style="display:inline-block;background:#0d6efd;color:#fff;text-decoration:none;
+                                                  padding:10px 16px;border-radius:10px;font-weight:700;">
+                                        Quản lý đặt chỗ
+                                    </a>
+                                </div>
+                            }
+
+                            <div style="font-size:12px;color:#6c757d;margin-top:16px;text-align:center;">
+                                Cảm ơn bạn đã sử dụng dịch vụ!
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="padding:14px 24px;background:#ffffff;border-top:1px solid #f0f0f0;">
+                            <div style="font-size:12px;color:#6c757d;text-align:center;">
+                                © @DateTime.Now.Year – Web Booking
+                            </div>
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

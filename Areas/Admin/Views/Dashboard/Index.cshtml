@@ -1,0 +1,243 @@
+﻿@using WebApplication4.Models
+@using WebApplication4.Models.ViewModels
+@using System.Text.Json
+@model IEnumerable<Booking>
+
+@{
+    ViewData["Title"] = "Admin Dashboard";
+
+    // Dữ liệu biểu đồ (an toàn null)
+    var s = ViewBag.Series as IEnumerable<RevenuePoint> ?? Enumerable.Empty<RevenuePoint>();
+
+    // Counters
+    var c = ViewBag.Counters;
+    int rooms = (int?)c?.Rooms ?? 0;
+    int users = (int?)c?.Users ?? 0;
+    int orders = (int?)c?.Orders ?? 0;
+    int pending = (int?)c?.Pending ?? 0;
+
+    string label = (string?)ViewBag.Label ?? "Doanh thu";
+
+    // Active nav helper
+    var currentController = (string?)ViewContext.RouteData.Values["controller"] ?? "";
+    var currentAction = (string?)ViewContext.RouteData.Values["action"] ?? "";
+}
+
+<style>
+    /* Trang nhã, gọn */
+    .admin-nav .nav-link {
+        border-radius: .65rem;
+        padding: .45rem .85rem;
+    }
+
+    .kpi-card .icon-wrap {
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #eff4ff;
+    }
+
+    .kpi-card .value {
+        font-size: 1.5rem;
+        font-weight: 700;
+    }
+
+    .card-gradient {
+        background: linear-gradient(135deg,#f8fbff,#ffffff);
+    }
+</style>
+
+<div class="d-flex flex-column gap-3 mb-3">
+    <div class="d-flex justify-content-between align-items-center">
+        <h2 class="mb-0">Dashboard</h2>
+        <div class="btn-group btn-group-sm">
+            <a asp-action="Index" asp-route-period="day" class="btn btn-outline-primary">Ngày</a>
+            <a asp-action="Index" asp-route-period="month" class="btn btn-outline-primary">Tháng</a>
+            <a asp-action="Index" asp-route-period="year" class="btn btn-outline-primary">Năm</a>
+        </div>
+    </div>
+    <!-- MENU CHỨC NĂNG ADMIN -->
+</div>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card kpi-card shadow-sm card-gradient h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="icon-wrap">🏢</div>
+                <div>
+                    <div class="text-muted">Phòng</div>
+                    <div class="value">@rooms</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card shadow-sm card-gradient h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="icon-wrap">👤</div>
+                <div>
+                    <div class="text-muted">Người dùng</div>
+                    <div class="value">@users</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card shadow-sm card-gradient h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="icon-wrap">🧾</div>
+                <div>
+                    <div class="text-muted">Đơn</div>
+                    <div class="value">@orders</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card kpi-card shadow-sm card-gradient h-100">
+            <div class="card-body d-flex align-items-center gap-3">
+                <div class="icon-wrap">⏳</div>
+                <div>
+                    <div class="text-muted">Chờ xử lý</div>
+                    <div class="value">@pending</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Chart -->
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+            <h5 class="card-title mb-0">@label</h5>
+        </div>
+        <canvas id="revChart" height="96" class="mt-3"></canvas>
+    </div>
+</div>
+
+<!-- Recent Orders -->
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Đơn mới nhất</h5>
+            <a asp-area="Admin" asp-controller="Orders" asp-action="Index" class="small">Xem tất cả</a>
+        </div>
+        <div class="table-responsive mt-2">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Phòng</th>
+                        <th>Khách</th>
+                        <th>Số người</th>
+                        <th>Tổng</th>
+                        <th>TT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model ?? Enumerable.Empty<Booking>())
+                    {
+                        var statusClass = b.Status switch
+                        {
+                            "Booked" => "badge bg-success-subtle text-success border border-success-subtle",
+                            "Pending" => "badge bg-warning-subtle text-warning border border-warning-subtle",
+                            "Cancelled" => "badge bg-danger-subtle text-danger border border-danger-subtle",
+                            _ => "badge bg-secondary-subtle text-secondary border border-secondary-subtle"
+                        };
+                        <tr>
+                            <td>@b.StartTime:dd/MM/yyyy HH:mm – @b.EndTime:HH:mm</td>
+                            <td>@(b.Room?.Name ?? "-")</td>
+                            <td>@(b.User?.Email ?? "-")</td>
+                            <td>@b.NumberOfPeople</td>
+                            <td>@b.TotalPrice.ToString("c")</td>
+                            <td><span class="@statusClass">@b.Status</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <!-- Đổ dữ liệu an toàn -->
+    <script id="rev-data" type="application/json">
+        @Html.Raw(JsonSerializer.Serialize(new {
+            labels = s.Select(x => x.Label),
+                data = s.Select(x => x.Sum)
+        }))
+</script>
+
+<script>
+    {
+        // Lấy dữ liệu từ thẻ script JSON
+        const payloadEl = document.getElementById('rev-data');
+        const payload = payloadEl
+            ? JSON.parse(payloadEl.textContent || '{"labels":[],"data":[]}')
+            : { labels: [], data: [] };
+
+        const labels  = payload.labels ?? [];
+        const rawData = (payload.data ?? []).map(v => Number(v) || 0);
+
+        // Nếu max quá nhỏ (< 10) thì coi như đang là "triệu đồng" => nhân 1_000_000
+        const rawMax      = rawData.length ? Math.max(...rawData) : 0;
+        const scaleFactor = (rawMax > 0 && rawMax < 10) ? 1_000_000 : 1;
+
+        const data = rawData.map(v => v * scaleFactor);
+
+        // Tính doanh thu max để scale trục Y đẹp
+        const maxValue     = data.length ? Math.max(...data) : 0;
+        const suggestedMax = maxValue <= 0 ? 1 : maxValue * 1.2;   // +20% cho thoáng
+
+        const ctx = document.getElementById('revChart').getContext('2d');
+
+        // Biểu đồ cột (dạng nến lên/xuống)
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data,
+                    borderWidth: 1,
+                    borderRadius: 8,        // bo tròn đầu cột -> nhìn giống "nến"
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function (ctx) {
+                                const v = ctx.parsed.y || 0;
+                                return v.toLocaleString('vi-VN') + ' đ';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        suggestedMax: suggestedMax,
+                        ticks: {
+                            callback: function (v) {
+                                return v.toLocaleString('vi-VN') + ' đ';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+</script>
+}

@@ -1,0 +1,268 @@
+﻿@model WebApplication4.ViewModels.AddRoomWithEquipmentVM
+@{
+    ViewData["Title"] = "Sửa phòng";
+    Layout = "~/Areas/Admin/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                <h4 class="mb-sm-0">Sửa phòng</h4>
+                <div class="page-title-right">
+                    <ol class="breadcrumb m-0">
+                        <li class="breadcrumb-item"><a href="/Admin/Dashboard">Dashboard</a></li>
+                        <li class="breadcrumb-item"><a href="/Admin/Rooms">Quản lý phòng</a></li>
+                        <li class="breadcrumb-item active">Sửa phòng</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Thông tin phòng</h5>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show mb-3" role="alert">
+                            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    @if (TempData["ImageUpdateMessage"] != null)
+                    {
+                        <div class="alert alert-info alert-dismissible fade show mb-3" role="alert">
+                            <i class="fas fa-image me-2"></i>@TempData["ImageUpdateMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <form asp-area="Admin" asp-controller="Rooms" asp-action="Edit" method="post" enctype="multipart/form-data">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+
+                        <div class="row">
+                            <!-- Tên phòng -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Name" class="form-label">Tên phòng *</label>
+                                <input asp-for="Name" class="form-control" />
+                                <span asp-validation-for="Name" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Location -->
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Location" class="form-label">Vị trí</label>
+                                <input asp-for="Location" class="form-control" />
+                                <span asp-validation-for="Location" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Capacity -->
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="Capacity" class="form-label">Sức chứa *</label>
+                                <input asp-for="Capacity" type="number" min="1" class="form-control" />
+                                <span asp-validation-for="Capacity" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Price -->
+                            <div class="col-md-4 mb-3">
+                                <label asp-for="PricePerHour" class="form-label">Giá/giờ (VND) *</label>
+                                <div class="input-group">
+                                    <input asp-for="PricePerHour" type="number" min="1000" class="form-control" />
+                                    <span class="input-group-text">₫</span>
+                                </div>
+                                <span asp-validation-for="PricePerHour" class="text-danger small"></span>
+                            </div>
+
+                            <!-- IsAvailable -->
+                            <div class="col-md-4 mb-3 d-flex align-items-end">
+                                <div class="form-check form-switch">
+                                    <input asp-for="IsAvailable" class="form-check-input" type="checkbox" role="switch">
+                                    <label asp-for="IsAvailable" class="form-check-label">Phòng khả dụng</label>
+                                </div>
+                            </div>
+
+                            <!-- Description -->
+                            <div class="col-12 mb-3">
+                                <label asp-for="Description" class="form-label">Mô tả</label>
+                                <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                                <span asp-validation-for="Description" class="text-danger small"></span>
+                            </div>
+
+                            <!-- Upload Ảnh -->
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Hình ảnh phòng</label>
+
+                                <div class="mb-3">
+                                    <input type="file" class="form-control" id="roomImage" name="RoomImage" accept="image/*">
+                                    <div class="form-text">Hỗ trợ: JPG, PNG, GIF. Kích thước tối đa: 5MB</div>
+                                </div>
+
+                                <!-- Preview ảnh -->
+                                <div id="imagePreview" class="mb-3" style="display: none;">
+                                    <p class="text-muted mb-2">Ảnh xem trước:</p>
+                                    <div class="position-relative" style="max-width: 300px;">
+                                        <img id="previewImage" class="img-thumbnail" style="max-height: 200px;" />
+                                        <button type="button" id="removeImage" class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Hiển thị ảnh hiện tại -->
+                                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                                {
+                                    <div class="alert alert-light border">
+                                        <p class="mb-2"><strong>Ảnh hiện tại:</strong></p>
+                                        <div class="d-flex align-items-center gap-3">
+                                            <img src="@Model.ImageUrl" class="img-thumbnail" style="max-height: 150px;"
+                                                 onerror="this.src='/img/placeholder-room.jpg'" />
+                                            <div>
+                                                <p class="text-muted mb-0 small">
+                                                    <i class="fas fa-info-circle me-1"></i>
+                                                    Nếu không chọn ảnh mới, ảnh này sẽ được giữ nguyên.
+                                                </p>
+                                            </div>
+                                        </div>
+                                        <input type="hidden" asp-for="ImageUrl" />
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Features -->
+                            <div class="col-12 mb-3">
+                                <label class="form-label">Tính năng phòng</label>
+                                <div class="border rounded p-3">
+                                    @if (ViewBag.Features != null)
+                                    {
+                                        var features = ViewBag.Features as IEnumerable<SelectListItem>;
+                                        if (features != null && features.Any())
+                                        {
+                                            <div class="row">
+                                                @foreach (var feature in features)
+                                                {
+                                                    <div class="col-md-4 mb-2">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox"
+                                                                   name="SelectedFeatureIds"
+                                                                   value="@feature.Value"
+                                                                   id="feature_@feature.Value"
+                                                                   @(Model.SelectedFeatureIds != null && Model.SelectedFeatureIds.Contains(int.Parse(feature.Value)) ? "checked" : "") />
+                                                            <label class="form-check-label" for="feature_@feature.Value">
+                                                                @feature.Text
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                }
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <p class="text-muted mb-0">Chưa có tính năng nào được định nghĩa.</p>
+                                        }
+                                    }
+                                </div>
+                            </div>
+
+                            <!-- Buttons -->
+                            <div class="col-12">
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>Lưu thay đổi
+                                    </button>
+                                    <a href="/Admin/Rooms" class="btn btn-secondary">
+                                        <i class="fas fa-times me-2"></i>Hủy
+                                    </a>
+                                    <a href="/Rooms/Details/@Model.Id" class="btn btn-info" target="_blank">
+                                        <i class="fas fa-eye me-2"></i>Xem chi tiết
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Xử lý upload ảnh
+            $('#roomImage').on('change', function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    // Kiểm tra kích thước file
+                    if (file.size > 5 * 1024 * 1024) {
+                        alert('Kích thước ảnh quá lớn. Vui lòng chọn ảnh nhỏ hơn 5MB.');
+                        $(this).val('');
+                        return;
+                    }
+
+                    // Kiểm tra loại file
+                    const validTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/jpg'];
+                    if (!validTypes.includes(file.type)) {
+                        alert('Chỉ chấp nhận file ảnh (JPG, PNG, GIF).');
+                        $(this).val('');
+                        return;
+                    }
+
+                    // Hiển thị preview
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        $('#previewImage').attr('src', e.target.result);
+                        $('#imagePreview').show();
+                    }
+                    reader.readAsDataURL(file);
+                }
+            });
+
+            // Xóa ảnh preview
+            $('#removeImage').click(function() {
+                $('#roomImage').val('');
+                $('#imagePreview').hide();
+            });
+
+            // Hiển thị ảnh hiện tại nếu có
+            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+            {
+                    <text>
+                    $('#imagePreview').show();
+                    $('#previewImage').attr('src', '@Model.ImageUrl');
+                    </text>
+            }
+
+            // Validate form
+            $('form').submit(function(e) {
+                const roomName = $('#Name').val().trim();
+                if (!roomName) {
+                    alert('Vui lòng nhập tên phòng');
+                    e.preventDefault();
+                    return false;
+                }
+
+                const capacity = $('#Capacity').val();
+                if (!capacity || parseInt(capacity) <= 0) {
+                    alert('Vui lòng nhập sức chứa hợp lệ');
+                    e.preventDefault();
+                    return false;
+                }
+
+                const price = $('#PricePerHour').val();
+                if (!price || parseFloat(price) <= 0) {
+                    alert('Vui lòng nhập giá thuê phòng hợp lệ');
+                    e.preventDefault();
+                    return false;
+                }
+
+                return true;
+            });
+        });
+    </script>
+}

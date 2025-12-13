@@ -1,0 +1,86 @@
+﻿@{
+    ViewData["Title"] = "Tài chính";
+
+    // Tóm tắt doanh thu/chi phí/lợi nhuận (an toàn null)
+    var s = ViewBag.Summary;
+    decimal revenue = (decimal?)s?.Revenue ?? 0m;
+    decimal cost = (decimal?)s?.Cost ?? 0m;
+    decimal profit = (decimal?)s?.Profit ?? 0m;
+
+    // Danh sách hóa đơn/chi phí (fallback rỗng nếu ViewBag null)
+    var invoices = (ViewBag.RecentInvoices as IEnumerable<WebApplication4.Models.Invoice>)
+                   ?? Enumerable.Empty<WebApplication4.Models.Invoice>();
+    var expenses = (ViewBag.RecentExpenses as IEnumerable<WebApplication4.Models.Expense>)
+                   ?? Enumerable.Empty<WebApplication4.Models.Expense>();
+}
+
+<h2 class="mb-3">Tài chính</h2>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="text-muted">Doanh thu</div>
+                <div class="fs-3 fw-bold">@revenue.ToString("c")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="text-muted">Chi phí</div>
+                <div class="fs-3 fw-bold">@cost.ToString("c")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="text-muted">Lợi nhuận</div>
+                <div class="fs-3 fw-bold">@profit.ToString("c")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <h5>Hoá đơn gần đây</h5>
+                    <a asp-action="NewInvoice" class="btn btn-sm btn-primary">+ Hoá đơn</a>
+                </div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var i in invoices)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>@i.IssueDate:dd/MM/yyyy — @(i.Code ?? "-")</span>
+                            <b>@i.Amount.ToString("c")</b>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <h5>Chi phí gần đây</h5>
+                    <a asp-action="NewExpense" class="btn btn-sm btn-primary">+ Chi phí</a>
+                </div>
+                <ul class="list-group list-group-flush">
+                    @foreach (var e in expenses)
+                    {
+                        <li class="list-group-item d-flex justify-content-between">
+                            <span>@e.Date:dd/MM/yyyy — @(e.Title ?? "-")</span>
+                            <b>@e.Amount.ToString("c")</b>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

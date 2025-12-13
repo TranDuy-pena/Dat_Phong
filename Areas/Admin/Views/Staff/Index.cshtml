@@ -1,0 +1,85 @@
+﻿@model IEnumerable<WebApplication4.Models.User>
+
+@using WebApplication4.Models
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<User> UserManager
+
+@{
+    ViewData["Title"] = "Nhân viên & Quyền";
+    // Lấy danh sách role từ ViewBag nếu có; nếu không dùng mặc định
+    var roleOptions = ViewBag.Roles as string[] ?? new[] { "Admin", "Staff", "Viewer" };
+}
+
+<h2 class="mb-3">Nhân viên &amp; Quyền</h2>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h5>Thêm nhân viên</h5>
+        <form asp-action="Add" method="post" class="row g-2">
+            @Html.AntiForgeryToken()
+            <div class="col-md-4">
+                <input name="email" required class="form-control" placeholder="email" />
+            </div>
+            <div class="col-md-3">
+                <input name="password" required class="form-control" placeholder="mật khẩu" />
+            </div>
+            <div class="col-md-3">
+                <select name="role" class="form-select">
+                    @foreach (var r in roleOptions)
+                    {
+                        <option>@r</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-primary w-100">Thêm</button>
+            </div>
+        </form>
+
+        @if (TempData["Ok"] != null)
+        {
+            <div class="alert alert-success mt-2">@TempData["Ok"]</div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger mt-2">@TempData["Error"]</div>
+        }
+    </div>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead>
+            <tr>
+                <th>Email</th>
+                <th>Tên</th>
+                <th>Quyền</th>
+                <th>Đổi quyền</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Model)
+            {
+                var rolesOfUser = await UserManager.GetRolesAsync(u);
+                <tr>
+                    <td>@(u.Email ?? "")</td>
+                    <td>@($"{u.FirstName ?? ""} {u.LastName ?? ""}".Trim())</td>
+                    <td>@string.Join(", ", rolesOfUser)</td>
+                    <td>
+                        <form asp-action="SetRole" method="post" class="d-flex gap-2 align-items-center">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="userId" value="@u.Id" />
+                            <select name="role" class="form-select form-select-sm" style="width:150px">
+                                @foreach (var r in roleOptions)
+                                {
+                                    <option selected="@(rolesOfUser.Contains(r))">@r</option>
+                                }
+                            </select>
+                            <button class="btn btn-sm btn-outline-primary">Lưu</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

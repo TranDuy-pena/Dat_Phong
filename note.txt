@@ -1,0 +1,2 @@
+đã gộp smtp
+Cài đặt hai gói NuGet quan trọng: MailKit (dùng để gửi email) và Razor.Templating.Core (dùng để render email template)

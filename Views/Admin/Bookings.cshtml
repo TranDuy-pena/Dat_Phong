@@ -1,0 +1,69 @@
+﻿@model IEnumerable<WebApplication4.Models.Booking>
+@{
+    ViewData["Title"] = "Quản lý đặt phòng";
+
+    // Lấy filter hiện tại từ QueryString
+    var status = Context.Request.Query["status"].ToString();
+    var from = Context.Request.Query["from"].ToString();
+    var to = Context.Request.Query["to"].ToString();
+}
+
+<h2 class="mb-3">Quản lý đặt phòng</h2>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <select name="status" class="form-select">
+            <option value="">-- Trạng thái --</option>
+            <option value="Confirmed" selected="@(status == "Confirmed")">Confirmed</option>
+            <option value="Pending" selected="@(status == "Pending")">Pending</option>
+            <option value="Cancelled" selected="@(status == "Cancelled")">Cancelled</option>
+        </select>
+    </div>
+    <div class="col-auto">
+        <input class="form-control" type="date" name="from" value="@from" />
+    </div>
+    <div class="col-auto">
+        <input class="form-control" type="date" name="to" value="@to" />
+    </div>
+    <div class="col-auto">
+        <button class="btn btn-primary">Lọc</button>
+        <a asp-action="Bookings" class="btn btn-outline-secondary">Xóa lọc</a>
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Không có dữ liệu.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Ngày đặt</th>
+                    <th>Phòng</th>
+                    <th>Khách</th>
+                    <th>Thời gian</th>
+                    <th>Người</th>
+                    <th>Tiền</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    <tr>
+                        <td>@b.BookingDate:dd/MM/yyyy HH:mm</td>
+                        <td>@b.Room?.Name</td>
+                        <td>@b.User?.Email</td>
+                        <td>@b.StartTime:dd/MM HH:mm – @b.EndTime:HH:mm</td>
+                        <td>@b.NumberOfPeople</td>
+                        <td>@b.TotalPrice.ToString("c")</td>
+                        <td>@b.Status</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

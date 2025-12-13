@@ -1,0 +1,277 @@
+﻿@model WebApplication4.Models.ViewModels.BookingEditVM
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Chỉnh sửa đặt phòng";
+
+    var options = ViewBag.Options as Dictionary<string, (string label, decimal pricePerHour)> ?? new();
+
+    // ✅ Prefill qty đã lưu (OptionsJson) từ controller
+    var savedQty = ViewBag.OptionsQty as Dictionary<string, int> ?? new Dictionary<string, int>();
+
+    // ✅ Danh sách tiện ích đã chọn để hiển thị bên dưới (server render lần đầu)
+    var chosenLabels = ViewBag.ChosenLabels as List<string> ?? new List<string>();
+
+    string FTien(decimal v) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:c}", v);
+
+    var hoursVal = Math.Max(0, (Model.EndTime - Model.StartTime).TotalHours);
+}
+
+<h2 class="mb-3">Chỉnh sửa đặt phòng – @Model.RoomName</h2>
+
+<form asp-action="Edit" method="post" class="card card-body">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="RoomId" />
+
+    <div class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label">Thời gian</label>
+            <div class="form-control-plaintext fw-semibold">
+                @Model.StartTime.ToString("dd/MM/yyyy HH:mm") – @Model.EndTime.ToString("HH:mm")
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <label asp-for="NumberOfPeople" class="form-label">Số người</label>
+            <input asp-for="NumberOfPeople" type="number" min="1" max="@Model.Capacity" class="form-control" />
+            <div class="form-text">Tối đa: @Model.Capacity</div>
+        </div>
+
+        <div class="col-md-5">
+            <label asp-for="SpecialRequests" class="form-label">Ghi chú (của khách)</label>
+            <input asp-for="SpecialRequests" class="form-control" placeholder="Ví dụ: cần nước, setup bàn ghế..." />
+        </div>
+
+        <div class="col-12">
+            <label class="form-label">Tiện ích (tính phí theo giờ)</label>
+
+            <div class="list-group">
+                @foreach (var kv in options)
+                {
+                    var code = kv.Key;
+                    var meta = kv.Value;
+
+                    // ✅ lấy qty đã lưu để fill lại
+                    var initQty = savedQty.TryGetValue(code, out var q) ? q : 0;
+
+                    <div class="list-group-item d-flex align-items-center justify-content-between">
+                        <div class="me-3">
+                            <div class="fw-semibold">@meta.label</div>
+                            <div class="text-muted small">@FTien(meta.pricePerHour)/giờ</div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm qty-minus" data-target="qty_@code">−</button>
+
+                            <input type="number"
+                                   class="form-control form-control-sm text-center opt-qty"
+                                   style="width:90px"
+                                   id="qty_@code"
+                                   name="optionsQty[@code]"
+                                   value="@initQty"
+                                   min="0" step="1"
+                                   data-price="@meta.pricePerHour.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                                   data-label="@meta.label" />
+
+                            <button type="button" class="btn btn-outline-secondary btn-sm qty-plus" data-target="qty_@code">+</button>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @* ✅ Hiển thị các tiện ích đã chọn *@
+            <div class="mt-3">
+                <div class="fw-semibold mb-1">Tiện ích đã chọn:</div>
+
+                <div id="chosenBox">
+                    @if (chosenLabels.Count == 0)
+                    {
+                        <div class="text-muted">Chưa chọn tiện ích nào.</div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var item in chosenLabels)
+                            {
+                                <span class="badge bg-primary fw-normal p-2">@item</span>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <hr />
+
+    @* =========================
+       ✅ BẢNG GIÁ DỄ NHÌN + ĐÚNG CÔNG THỨC
+       ========================= *@
+    <div class="p-3 rounded bg-light border">
+        <div class="row g-3">
+
+            <div class="col-12 col-md-6">
+                <div class="fw-semibold mb-2">Chi tiết tính tiền</div>
+
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Đơn giá phòng</span>
+                    <span class="fw-semibold">@FTien(Model.PricePerHour)<span class="text-muted fw-normal"> / giờ</span></span>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Thời lượng</span>
+                    <span class="fw-semibold" id="hours">@hoursVal.ToString("0.##") giờ</span>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Tiện ích / giờ</span>
+                    <span class="fw-semibold" id="optPerHour">@FTien(0)</span>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Tiền tiện ích (tổng)</span>
+                    <span class="fw-semibold" id="optTotal">@FTien(0)</span>
+                </div>
+
+                <div class="text-muted small mt-2">
+                    * Tiền tiện ích (tổng) = Thời lượng × Tiện ích/giờ
+                </div>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <div class="fw-semibold mb-2">Tổng thanh toán</div>
+
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Tổng hiện tại</span>
+                    <span class="fw-semibold" id="currentTotal">@FTien(Model.CurrentTotal)</span>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <span class="text-muted">Chênh lệch</span>
+                    <span class="fw-semibold" id="deltaTotal">@FTien(0)</span>
+                </div>
+
+                <div class="d-flex justify-content-between mt-2 pt-2 border-top">
+                    <span class="fw-bold">Tổng sau khi cập nhật</span>
+                    <span class="fw-bold fs-5 text-success" id="totalPreview">@FTien(Model.CurrentTotal)</span>
+                </div>
+
+                <div class="text-muted small mt-2">
+                    * Tổng sau khi cập nhật = Thời lượng × (Giá phòng/giờ + Tiện ích/giờ)
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="mt-3 d-flex gap-2">
+        <button class="btn btn-primary">Lưu thay đổi</button>
+        <a asp-action="My" class="btn btn-outline-secondary">Hủy</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        // ===== Giá trị từ server (nhúng an toàn)
+        const hours = Number(@Html.Raw(JsonSerializer.Serialize(hoursVal)));
+        const roomPricePerHour = Number(@Html.Raw(JsonSerializer.Serialize(Model.PricePerHour)));
+        const currentTotal = Number(@Html.Raw(JsonSerializer.Serialize(Model.CurrentTotal)));
+        const moneyFmt = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+
+        function sumOptionsPerHour() {
+            let sum = 0;
+            document.querySelectorAll('.opt-qty').forEach(i => {
+                const qty = Number(i.value || 0);
+                const price = Number(i.dataset.price || 0);
+                if (!isNaN(qty) && !isNaN(price)) sum += qty * price;
+            });
+            return sum;
+        }
+
+        function renderChosenBadges() {
+            const items = [];
+            document.querySelectorAll('.opt-qty').forEach(i => {
+                const qty = Number(i.value || 0);
+                if (qty > 0) {
+                    const label = i.dataset.label || '';
+                    items.push(`${label} x${qty}`);
+                }
+            });
+
+            const box = document.getElementById('chosenBox');
+            if (!box) return;
+
+            if (items.length === 0) {
+                box.innerHTML = `<div class="text-muted">Chưa chọn tiện ích nào.</div>`;
+                return;
+            }
+
+            box.innerHTML = `
+                <div class="d-flex flex-wrap gap-2">
+                    ${items.map(x => `<span class="badge bg-primary fw-normal p-2">${x}</span>`).join('')}
+                </div>
+            `;
+        }
+
+        function setDeltaText(delta) {
+            const el = document.getElementById('deltaTotal');
+            if (!el) return;
+
+            if (delta > 0) {
+                el.classList.remove('text-success', 'text-muted');
+                el.classList.add('text-danger');
+                el.innerText = "+" + moneyFmt.format(delta);
+            } else if (delta < 0) {
+                el.classList.remove('text-danger', 'text-muted');
+                el.classList.add('text-success');
+                el.innerText = moneyFmt.format(delta);
+            } else {
+                el.classList.remove('text-danger', 'text-success');
+                el.classList.add('text-muted');
+                el.innerText = moneyFmt.format(0);
+            }
+        }
+
+        function recalc() {
+            const optH = sumOptionsPerHour();
+
+            // ✅ Tiền tiện ích tổng
+            const optTotal = hours * optH;
+
+            // ✅ Tổng sau khi cập nhật (ĐÚNG): hours * (giá phòng/giờ + tiện ích/giờ)
+            const newTotal = hours * (roomPricePerHour + optH);
+
+            // ✅ Chênh lệch so với tổng hiện tại
+            const delta = newTotal - currentTotal;
+
+            document.getElementById('optPerHour').innerText = moneyFmt.format(optH);
+            document.getElementById('optTotal').innerText = moneyFmt.format(optTotal);
+            document.getElementById('totalPreview').innerText = moneyFmt.format(newTotal);
+            setDeltaText(delta);
+
+            renderChosenBadges();
+        }
+
+        // +/- buttons
+        document.querySelectorAll('.qty-plus').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const el = document.getElementById(btn.dataset.target);
+                el.value = Math.max(0, Number(el.value || 0) + 1);
+                recalc();
+            });
+        });
+
+        document.querySelectorAll('.qty-minus').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const el = document.getElementById(btn.dataset.target);
+                el.value = Math.max(0, Number(el.value || 0) - 1);
+                recalc();
+            });
+        });
+
+        document.querySelectorAll('.opt-qty').forEach(i => i.addEventListener('input', recalc));
+
+        // init
+        recalc();
+    </script>
+}

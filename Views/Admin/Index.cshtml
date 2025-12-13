@@ -1,0 +1,139 @@
+﻿@using WebApplication4.Models
+@model IEnumerable<Booking>
+
+@{
+    ViewData["Title"] = "Dashboard";
+    dynamic c = ViewBag.Counters;
+    var rev7 = ViewBag.Revenue7 as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="mb-0">Dashboard</h2>
+    <span class="text-muted">Quản trị</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-2">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted">Phòng</div>
+                <div class="fs-4 fw-bold">@c.totalRooms</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted">Người dùng</div>
+                <div class="fs-4 fw-bold">@c.totalUsers</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted">Tổng đơn</div>
+                <div class="fs-4 fw-bold">@c.totalBookings</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted">Đơn hôm nay</div>
+                <div class="fs-4 fw-bold">@c.todayBookings</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="text-muted">Chờ thanh toán</div>
+                <div class="fs-4 fw-bold">
+                    @c.pendingPayments
+                    <a asp-action="Bookings" asp-route-status="PendingPayment" class="ms-2 small">xem</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Doanh thu 7 ngày -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <h5 class="card-title mb-3">Doanh thu 7 ngày gần nhất</h5>
+        <canvas id="revChart" height="90"></canvas>
+    </div>
+</div>
+
+<!-- Đơn mới nhất -->
+<div class="card border-0 shadow-sm">
+    <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between mb-3">
+            <h5 class="card-title mb-0">Đơn mới nhất</h5>
+            <a asp-action="Bookings" class="small">Xem tất cả</a>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Phòng</th>
+                        <th>Người đặt</th>
+                        <th>Số người</th>
+                        <th>Tổng tiền</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model)
+                    {
+                        <tr>
+                            <td>
+                                @b.StartTime.ToString("dd/MM/yyyy HH:mm")
+                                – @b.EndTime.ToString("HH:mm")
+                            </td>
+                            <td>@b.Room?.Name</td>
+                            <td>@(b.User?.Email ?? "-")</td>
+                            <td>@b.NumberOfPeople</td>
+                            <td>@b.TotalPrice.ToString("c")</td>
+                            <td>
+                                <span class="badge @(b.Status == "Booked" ? "bg-success" : b.Status == "PendingPayment" ? "bg-warning text-dark" : b.Status == "Cancelled" ? "bg-secondary" : "bg-info")">
+                                    @b.Status
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Chart.js (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        const labels = @System.Text.Json.JsonSerializer.Serialize(rev7.Select(x => (string)x.Day));
+        const data   = @System.Text.Json.JsonSerializer.Serialize(rev7.Select(x => (decimal)x.Sum));
+
+        const ctx = document.getElementById('revChart');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'VNĐ',
+                    data: data,
+                    tension: .3,
+                    fill: true
+                }]
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: { y: { ticks: { callback: v => v.toLocaleString('vi-VN') + ' đ' } } }
+            }
+        });
+    </script>
+}

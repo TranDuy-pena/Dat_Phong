@@ -1,0 +1,333 @@
+﻿@model IEnumerable<WebApplication4.Models.Room>
+
+@{
+    ViewData["Title"] = "Bảng giá phòng";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <style>
+        .page-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .page-subtitle {
+            text-align: center;
+            max-width: 700px;
+            margin: 0 auto 2.5rem auto;
+            color: #6c757d;
+        }
+
+        .section-label {
+            font-size: 0.75rem;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: #999;
+        }
+
+        .section-divider {
+            border-top: 1px solid #e5e5e5;
+            margin: 2rem 0;
+        }
+
+        .room-row {
+            padding: 2.5rem 0;
+        }
+
+        .room-image {
+            width: 100%;
+            border-radius: 10px;
+            object-fit: cover;
+            max-height: 320px;
+        }
+
+        .room-title {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 0.75rem;
+        }
+
+        .room-desc {
+            color: #6c757d;
+            margin-bottom: 1rem;
+        }
+
+        .room-tags {
+            margin-bottom: 1.25rem;
+        }
+
+            .room-tags span {
+                font-size: 0.9rem;
+                margin-right: 1rem;
+                color: #555;
+            }
+
+        .room-action a {
+            font-weight: 500;
+            text-decoration: none;
+        }
+
+            .room-action a i {
+                margin-left: 0.25rem;
+            }
+
+        /* Amenities cards */
+        .amenity-card {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+            overflow: hidden;
+            height: 100%;
+        }
+
+            .amenity-card img {
+                width: 100%;
+                height: 210px;
+                object-fit: cover;
+            }
+
+        .amenity-card-body {
+            padding: 1.4rem 1.4rem 1.6rem 1.4rem;
+        }
+
+            .amenity-card-body h5 {
+                font-weight: 700;
+                margin-bottom: 0.6rem;
+            }
+
+            .amenity-card-body p {
+                color: #6c757d;
+            }
+
+        /* Packages */
+        .package-card {
+            border-radius: 14px;
+            border: none;
+            padding: 2rem 1.5rem;
+            text-align: center;
+            background-color: #fff5f3;
+        }
+
+            .package-card.featured {
+                background-color: #f1513b;
+                color: #fff;
+            }
+
+                .package-card.featured .btn-outline-danger {
+                    border-color: #fff;
+                    color: #f1513b;
+                    background-color: #fff;
+                }
+
+        .package-name {
+            font-weight: 700;
+            margin-bottom: 0.4rem;
+        }
+
+        .package-desc {
+            font-size: 0.95rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .package-price {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .booking-details {
+            text-align: center;
+            padding: 3rem 0 2rem 0;
+        }
+
+            .booking-details p {
+                margin: 0;
+                color: #6c757d;
+            }
+    </style>
+}
+
+<div class="container py-5">
+
+    <!-- Tiêu đề -->
+    <h1 class="page-title">Khám Phá Phòng Họp Của Web Booking</h1>
+    <p class="page-subtitle">
+        Các không gian được thiết kế dành riêng cho làm việc nhóm và hội họp,
+        được trang bị internet tốc độ cao và công cụ họp trực tuyến hiện đại.
+    </p>
+
+    <div class="mt-4 mb-2">
+        <span class="section-label">LOẠI PHÒNG</span>
+    </div>
+    <h2 class="page-title" style="font-size: 2rem; text-align:left;">
+        Danh Sách Phòng Họp
+    </h2>
+    <p class="page-subtitle" style="text-align:left; margin-left:0;">
+        Chọn không gian phù hợp cho buổi họp tiếp theo của bạn với hệ thống phòng họp
+        được trang bị đầy đủ tiện nghi tại Web Booking.
+    </p>
+
+    <div class="section-divider"></div>
+
+    @{ var i = 0; }
+    @foreach (var room in (Model ?? Enumerable.Empty<WebApplication4.Models.Room>()))
+    {
+        var isEven = (i % 2 == 1);
+        var imgColClass = isEven ? "col-lg-6 order-lg-2" : "col-lg-6";
+        var textColClass = isEven ? "col-lg-6 order-lg-1" : "col-lg-6";
+        var imgUrl = string.IsNullOrWhiteSpace(room.ImageUrl) ? "~/img/PhongNho.jpg" : room.ImageUrl;
+        var features = room.RoomFeatures?.Select(x => x.Feature?.Name)
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Distinct()
+            .Take(3)
+            .ToList() ?? new List<string>();
+
+        <div class="room-row row align-items-center g-4">
+            <div class="@imgColClass">
+                <img class="room-image"
+                     src="@imgUrl"
+                     asp-append-version="true"
+                     alt="@room.Name" />
+            </div>
+            <div class="@textColClass">
+                <h3 class="room-title">@room.Name</h3>
+                <p class="room-desc">@(room.Description ?? "")</p>
+                <div class="room-tags">
+                    <span># Sức chứa: @room.Capacity người</span>
+                    <span># @string.Format("{0:N0}", room.PricePerHour) đ/giờ</span>
+                    @foreach (var f in features)
+                    {
+                        <span># @f</span>
+                    }
+                </div>
+                <div class="room-action">
+                    <a asp-controller="Rooms" asp-action="Details" asp-route-id="@room.Id">
+                        Xem chi tiết &amp; đặt ngay <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+        i++;
+    }
+
+    <!-- Tiện ích nổi bật -->
+    <div class="section-divider"></div>
+    <div class="row align-items-start g-4 pt-3 pb-4">
+        <div class="col-lg-6">
+            <h2 class="page-title" style="font-size:2rem;text-align:left;">
+                Tiện Ích Nổi Bật Cho Buổi Họp
+            </h2>
+        </div>
+        <div class="col-lg-6">
+            <p class="page-subtitle" style="text-align:left;margin-left:0;">
+                Tại Web Booking, chúng tôi cung cấp đầy đủ tiện ích để buổi họp của bạn
+                diễn ra suôn sẻ: từ kết nối internet ổn định, công cụ họp trực tuyến
+                cho đến ghế ngồi thoải mái cho thời gian họp kéo dài.
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="amenity-card">
+                <img src="https://images.pexels.com/photos/1181244/pexels-photo-1181244.jpeg"
+                     alt="Internet tốc độ cao" />
+                <div class="amenity-card-body">
+                    <h5>Internet &amp; Kết Nối</h5>
+                    <p>
+                        Kết nối Wi-Fi tốc độ cao, ổn định giúp việc trình chiếu, họp online
+                        và chia sẻ tài liệu luôn mượt mà.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="amenity-card">
+                <img src="https://images.pexels.com/photos/1181675/pexels-photo-1181675.jpeg"
+                     alt="Công cụ họp trực tuyến" />
+                <div class="amenity-card-body">
+                    <h5>Công Cụ Họp Trực Tuyến</h5>
+                    <p>
+                        Màn hình lớn, camera, micro và loa chất lượng cao sẵn sàng cho
+                        các buổi họp với đối tác ở xa.
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="amenity-card">
+                <img src="https://images.pexels.com/photos/1181316/pexels-photo-1181316.jpeg"
+                     alt="Ghế ngồi thoải mái" />
+                <div class="amenity-card-body">
+                    <h5>Ghế Ngồi Thoải Mái</h5>
+                    <p>
+                        Ghế ngồi ergonomics giúp bạn cảm thấy dễ chịu trong suốt thời gian
+                        họp dài, tập trung vào nội dung quan trọng.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Booking details -->
+    <div class="booking-details">
+        <h2 class="page-title" style="font-size:2rem;">
+            Thông Tin Đặt Phòng
+        </h2>
+        <p>
+            Để đặt phòng hoặc nhận tư vấn, vui lòng liên hệ
+            <strong>info@webbooking.com</strong> hoặc gọi
+            <strong>(555) 123-4567</strong>.
+        </p>
+    </div>
+
+    <!-- Packages -->
+    <div class="row g-4 mt-2 mb-5 justify-content-center">
+        <div class="col-md-4">
+            <div class="package-card h-100">
+                <div class="package-name">Gói Cơ Bản</div>
+                <p class="package-desc">
+                    Phù hợp cho họp nhóm nhỏ, thời lượng ngắn hoặc buổi làm việc nhanh.
+                </p>
+                <div class="package-price">$50/hour</div>
+                <a asp-controller="Rooms" asp-action="Index"
+                   class="btn btn-outline-danger">
+                    Xem phòng phù hợp
+                </a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="package-card featured h-100">
+                <div class="package-name">Gói Tiêu Chuẩn</div>
+                <p class="package-desc">
+                    Lựa chọn phổ biến cho họp nhóm trung bình, đào tạo và workshop.
+                </p>
+                <div class="package-price">$75/hour</div>
+                <a asp-controller="Rooms" asp-action="Index"
+                   class="btn btn-outline-danger">
+                    Xem phòng phù hợp
+                </a>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="package-card h-100">
+                <div class="package-name">Gói Nâng Cao</div>
+                <p class="package-desc">
+                    Dành cho sự kiện lớn, hội thảo hoặc những buổi họp quan trọng cần
+                    nhiều tiện ích kèm theo.
+                </p>
+                <div class="package-price">$100/hour</div>
+                <a asp-controller="Rooms" asp-action="Index"
+                   class="btn btn-outline-danger">
+                    Xem phòng phù hợp
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div>

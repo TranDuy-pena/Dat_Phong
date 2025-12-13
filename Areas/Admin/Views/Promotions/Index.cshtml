@@ -1,0 +1,25 @@
+﻿@using WebApplication4.Models
+@model IEnumerable<PromoCode>
+@{
+    ViewData["Title"] = "Khuyến mãi";
+}
+<h2 class="mb-3">Mã giảm giá / Chương trình</h2>
+<p><a asp-action="New" class="btn btn-primary">+ Tạo mã</a></p>
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Mã</th><th>%</th><th>Tối đa</th><th>Hiệu lực</th><th>TT</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var p in Model)
+            {
+                <tr>
+                    <td>@p.Code</td>
+                    <td>@p.DiscountPercent%</td>
+                    <td>@(p.MaxDiscount?.ToString("c") ?? "-")</td>
+                    <td>@p.StartDate:dd/MM/yyyy – @p.EndDate:dd/MM/yyyy</td>
+                    <td>@(p.Active ? "Active" : "Off")</td>
+                    <td><a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary">Sửa</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

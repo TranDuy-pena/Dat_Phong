@@ -1,0 +1,51 @@
+﻿@model IEnumerable<WebApplication4.Models.Invoice>
+
+@{
+    ViewData["Title"] = "Danh sách hóa đơn";
+}
+
+<h2 class="mb-3">Danh sách hóa đơn</h2>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-auto">
+        <input type="date" name="fromDate" value="@ViewBag.FromDate" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <input type="date" name="toDate" value="@ViewBag.ToDate" class="form-control" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Lọc</button>
+    </div>
+    <div class="col-auto">
+        <a asp-action="ExportExcel"
+           asp-route-fromDate="@ViewBag.FromDate"
+           asp-route-toDate="@ViewBag.ToDate"
+           class="btn btn-success">
+            <i class="fas fa-file-excel"></i> Xuất Excel
+        </a>
+    </div>
+</form>
+
+<table class="table table-bordered table-hover">
+    <thead class="table-light">
+        <tr>
+            <th>Mã hóa đơn</th>
+            <th>Mã đặt phòng</th>
+            <th>Số tiền</th>
+            <th>Ngày phát hành</th>
+            <th>Ghi chú</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.Code</td>
+                <td>@item.BookingId</td>
+                <td>@item.Amount.ToString("N0")</td>
+                <td>@item.IssueDate.ToString("dd/MM/yyyy")</td>
+                <td>@item.Note</td>
+            </tr>
+        }
+    </tbody>
+</table>

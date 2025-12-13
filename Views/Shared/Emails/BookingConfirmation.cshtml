@@ -1,0 +1,72 @@
+﻿@model WebApplication4.Models.Emails.BookingEmailModel
+@{
+    Layout = null;   // đảm bảo KHÔNG dùng layout của website
+}
+
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <title>Xác nhận đặt phòng</title>
+</head>
+
+<body style="margin:0;padding:0;background:#f4f4f4;font-family:'Segoe UI',Arial,sans-serif;">
+
+    <div style="max-width:600px;margin:20px auto;padding:16px;">
+        <div style="
+            background:#ffffff;
+            border-radius:8px;
+            padding:20px 24px;
+            box-shadow:0 2px 6px rgba(0,0,0,0.06);
+        ">
+
+            <h2 style="margin:0 0 16px 0;color:#333;text-align:center;">
+                ✅ Xác nhận đặt phòng
+            </h2>
+
+            <p style="margin:6px 0;">
+                <b>Phòng:</b> @Model.RoomName (@Model.Building)
+            </p>
+
+            <p style="margin:6px 0;">
+                <b>Thời gian:</b>
+                @Model.StartTime.ToString("dd/MM/yyyy HH:mm")
+                –
+                @Model.EndTime.ToString("HH:mm")
+                (@Model.TimezoneName)
+            </p>
+
+            <p style="margin:6px 0;">
+                <b>Người đặt:</b> @Model.BookedByName (@Model.BookedByEmail)
+            </p>
+
+            <p style="margin:6px 0;">
+                <b>Mã đặt chỗ:</b> @Model.Code
+            </p>
+
+            <p style="margin:12px 0;">
+                <b>Quản lý đặt chỗ:</b><br />
+                <a href="@Model.ManageUrl" target="_blank"
+                   style="color:#0066cc;text-decoration:none;">
+                    @Model.ManageUrl
+                </a>
+            </p>
+
+            <p style="
+                margin-top:20px;
+                font-size:12px;
+                color:#777;
+                text-align:center;
+            ">
+                Nếu bạn không thực hiện thao tác này, vui lòng liên hệ quản trị.
+            </p>
+
+        </div>
+
+        <p style="margin-top:10px;font-size:12px;color:#999;text-align:center;">
+            © @DateTime.Now.Year – Web Booking
+        </p>
+    </div>
+
+</body>
+</html>

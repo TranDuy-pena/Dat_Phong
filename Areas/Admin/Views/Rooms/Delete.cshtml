@@ -1,0 +1,10 @@
+﻿@model WebApplication4.Models.Room
+
+<h2>Xác nhận xóa phòng</h2>
+
+<p>Bạn có chắc muốn xóa phòng <strong>@Model.Name</strong> không?</p>
+
+<form asp-action="Delete" asp-route-id="@Model.Id" method="post">
+    <button type="submit" class="btn btn-danger">Xóa</button>
+    <a asp-action="Index" class="btn btn-secondary">Hủy</a>
+</form>

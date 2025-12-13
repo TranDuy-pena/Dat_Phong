@@ -1,0 +1,47 @@
+﻿@model WebApplication4.ViewModels.EquipmentVM
+
+<div class="equipment-row border p-2 mb-2">
+    <div class="row">
+        <div class="col-md-6">
+            <label>Tên thiết bị *</label>
+            <input asp-for="Name" class="form-control" name="EquipmentList[0].Name" />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        <div class="col-md-4">
+            <label>Số serial</label>
+            <input asp-for="SerialNumber" class="form-control" name="EquipmentList[0].SerialNumber" />
+        </div>
+        <div class="col-md-2">
+            <label>&nbsp;</label>
+            <button type="button" class="btn btn-danger btn-sm remove-equipment w-100">X</button>
+        </div>
+    </div>
+
+    <div class="form-group mt-1">
+        <label>Mô tả</label>
+        <textarea asp-for="Description" class="form-control" rows="2" name="EquipmentList[0].Description"></textarea>
+    </div>
+
+    <div class="row mt-1">
+        <div class="col-md-4">
+            <label>Ngày mua</label>
+            <input asp-for="PurchaseDate" class="form-control" type="date" name="EquipmentList[0].PurchaseDate" />
+        </div>
+        <div class="col-md-4">
+            <label>Trạng thái</label>
+            <select asp-for="Status" class="form-control" name="EquipmentList[0].Status">
+                <option value="Available">Khả dụng</option>
+                <option value="InUse">Đang sử dụng</option>
+                <option value="Maintenance">Bảo trì</option>
+                <option value="Broken">Hư hỏng</option>
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label>&nbsp;</label>
+            <div class="form-check mt-2">
+                <input asp-for="IsOperational" class="form-check-input" name="EquipmentList[0].IsOperational" checked />
+                <label asp-for="IsOperational" class="form-check-label">Hoạt động tốt</label>
+            </div>
+        </div>
+    </div>
+</div>

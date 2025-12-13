@@ -1,0 +1,193 @@
+﻿@model IEnumerable<WebApplication4.Models.Booking>
+@using System.Text.Json
+
+@{
+    ViewData["Title"] = "Lịch sử đặt phòng";
+    string FDt(DateTime d) => d.ToString("dd/MM/yyyy HH:mm");
+    string FTien(decimal v) => string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:c}", v);
+
+    // tiện ích map từ RoomsController
+    var priceMap = WebApplication4.Controllers.RoomsController.OptionPrices;
+}
+
+<h2 class="mb-3">Lịch sử đặt phòng</h2>
+
+@* ✅ Khuyến nghị: nếu bạn đã show TempData ở _Layout thì nên bỏ block này để khỏi lặp *@
+@if (TempData["Ok"] != null)
+{
+    <div class="alert alert-success">@TempData["Ok"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-warning">@TempData["Error"]</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Bạn chưa có đặt phòng nào.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Phòng</th>
+                    <th>Thời gian</th>
+                    <th>Người</th>
+                    <th>Tiện ích / Ghi chú</th>
+                    <th>Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var b in Model)
+                {
+                    var hours = (b.EndTime - b.StartTime).TotalHours;
+
+                    // ✅ chỉ cho sửa khi CHỜ THANH TOÁN và chưa tới giờ bắt đầu
+                    var canEdit = (b.Status == "PendingPayment") && (DateTime.Now < b.StartTime);
+
+                    // ✅ chỉ cho thanh toán khi pending và còn hạn
+                    var canPay = (b.Status == "PendingPayment") && (b.PaymentDue == null || b.PaymentDue >= DateTime.Now);
+
+                    // ✅ parse OptionsJson để show tiện ích (nếu bạn đã lưu riêng)
+                    Dictionary<string, int> optQty = new();
+                    if (!string.IsNullOrWhiteSpace(b.OptionsJson))
+                    {
+                        try
+                        {
+                            optQty = JsonSerializer.Deserialize<Dictionary<string, int>>(b.OptionsJson!) ?? new();
+                        }
+                        catch { optQty = new(); }
+                    }
+
+                    var optLabels = new List<string>();
+                    foreach (var kv in optQty)
+                    {
+                        if (kv.Value <= 0) continue;
+                        if (priceMap.TryGetValue(kv.Key, out var meta))
+                            optLabels.Add($"{meta.label} x{kv.Value}");
+                        else
+                            optLabels.Add($"{kv.Key} x{kv.Value}");
+                    }
+
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@b.Room?.Name</div>
+                            <div class="text-muted small">@b.Room?.Location • Sức chứa @b.Room?.Capacity</div>
+                        </td>
+
+                        <td>
+                            <div>@FDt(b.StartTime) – @b.EndTime.ToString("HH:mm")</div>
+                            <div class="text-muted small">(~ @hours.ToString("0.##") giờ)</div>
+                        </td>
+
+                        <td>@b.NumberOfPeople</td>
+
+                        <td class="small">
+                            @* ✅ Ghi chú khách *@
+                            @if (!string.IsNullOrWhiteSpace(b.SpecialRequests))
+                            {
+                                <div><span class="text-muted">Ghi chú:</span> @b.SpecialRequests</div>
+                            }
+
+                            @* ✅ Tiện ích tách riêng *@
+                            @if (optLabels.Count > 0)
+                            {
+                                <div class="mt-1">
+                                    <span class="text-muted">Tiện ích:</span>
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        @foreach (var t in optLabels)
+                                        {
+                                            <span class="badge bg-primary fw-normal">@t</span>
+                                        }
+                                    </div>
+                                </div>
+                            }
+
+                            @if (string.IsNullOrWhiteSpace(b.SpecialRequests) && optLabels.Count == 0)
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+
+                        <td>@FTien(b.TotalPrice)</td>
+
+                        <td>
+                            @switch (b.Status)
+                            {
+                                case "PendingPayment":
+                                    <span class="badge bg-warning text-dark">Chờ thanh toán</span>
+                                    break;
+                                case "Booked":
+                                    <span class="badge bg-success">Đã đặt</span>
+                                    break;
+                                case "Cancelled":
+                                    <span class="badge bg-secondary">Đã hủy</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-light text-dark">@b.Status</span>
+                                    break;
+                            }
+
+                            @if (b.Status == "PendingPayment" && b.PaymentDue != null)
+                            {
+                                <div class="text-muted small">Hạn: @FDt(b.PaymentDue.Value)</div>
+                            }
+                        </td>
+
+                        <td class="text-end">
+                            <div class="btn-group">
+
+                                @* ✅ Chỉ hiện nút Sửa khi canEdit *@
+                                @if (canEdit)
+                                {
+                                    <a class="btn btn-sm btn-outline-primary"
+                                       asp-controller="Bookings" asp-action="Edit" asp-route-id="@b.Id">
+                                        Chỉnh sửa
+                                    </a>
+                                }
+
+                                @* ✅ Thanh toán chỉ khi canPay *@
+                                @if (canPay)
+                                {
+                                    <a class="btn btn-sm btn-success"
+                                       asp-action="Pay" asp-route-id="@b.Id">
+                                        Thanh toán
+                                    </a>
+                                }
+
+                                @* ✅ Hủy: khi chưa tới giờ bắt đầu và đơn chưa hủy *@
+                                @if (b.Status != "Cancelled" && b.StartTime > DateTime.Now)
+                                {
+                                    <form asp-action="Cancel" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@b.Id" />
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                onclick="return confirm('Hủy đặt phòng này?')">
+                                            Hủy
+                                        </button>
+                                    </form>
+                                }
+
+                                @* ✅ Xóa: theo logic controller của bạn (chỉ xóa Cancelled hoặc đã kết thúc)
+                                   => nếu user bấm lúc chưa đủ điều kiện, controller sẽ báo TempData Error *@
+                                <form asp-action="Delete" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@b.Id" />
+                                    <button class="btn btn-sm btn-outline-dark"
+                                            onclick="return confirm('Xóa vĩnh viễn đơn này?')">
+                                        Xóa
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

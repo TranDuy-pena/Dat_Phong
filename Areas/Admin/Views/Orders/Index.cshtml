@@ -1,0 +1,576 @@
+﻿@using WebApplication4.Models
+@model IEnumerable<Booking>
+@{
+    ViewData["Title"] = "Quản lý Đơn đặt";
+    var fromDate = ViewBag.FromDate as string;
+    var toDate = ViewBag.ToDate as string;
+    var status = ViewBag.Status as string;
+    var roomId = ViewBag.RoomId as int?;
+    var search = ViewBag.Search as string;
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3">Quản lý Đơn đặt</h1>
+        <div>
+            <a href="@Url.Action("ExportBookingsToExcel", new { fromDate = fromDate, toDate = toDate, status = status, roomId = roomId })"
+               class="btn btn-success">
+                <i class="fas fa-file-excel"></i> Xuất Excel
+            </a>
+            <a href="@Url.Action("Dashboard")" class="btn btn-info">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Thống kê nhanh -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-primary text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Tổng Booking</div>
+                            <div class="h5 mb-0">@ViewBag.TotalBookings</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-warning text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Chờ duyệt</div>
+                            <div class="h5 mb-0">@ViewBag.PendingBookings</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-success text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Đã xác nhận</div>
+                            <div class="h5 mb-0">@ViewBag.ConfirmedBookings</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card bg-info text-white mb-4">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Doanh thu</div>
+                            <div class="h5 mb-0">@ViewBag.TotalRevenue?.ToString("N0") ₫</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-dollar-sign fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-filter"></i> Bộ lọc
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-2">
+                    <label class="form-label">Từ ngày</label>
+                    <input type="date" name="fromDate" class="form-control" value="@fromDate" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Đến ngày</label>
+                    <input type="date" name="toDate" class="form-control" value="@toDate" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Trạng thái</label>
+                    <select name="status" class="form-select">
+                        <option value="All">Tất cả trạng thái</option>
+                        <option value="Pending" selected="@(status == "Pending")">Chờ duyệt</option>
+                        <option value="Confirmed" selected="@(status == "Confirmed")">Đã xác nhận</option>
+                        <option value="Processing" selected="@(status == "Processing")">Đang xử lý</option>
+                        <option value="Completed" selected="@(status == "Completed")">Hoàn thành</option>
+                        <option value="Cancelled" selected="@(status == "Cancelled")">Đã hủy</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Phòng</label>
+                    <select name="roomId" class="form-select">
+                        <option value="">Tất cả phòng</option>
+                        @foreach (var room in ViewBag.Rooms)
+                        {
+                            <option value="@room.Id" selected="@(roomId == room.Id)">@room.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Tìm kiếm</label>
+                    <input type="text" name="search" class="form-control" placeholder="Mã, email, tên..." value="@search" />
+                </div>
+                <div class="col-md-12">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-search"></i> Lọc
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Xóa bộ lọc
+                    </a>
+                    <div class="form-text">Hiển thị @Model.Count() kết quả</div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bookings Table -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">
+                <i class="fas fa-list"></i> Danh sách Đơn đặt
+            </h5>
+            <div class="btn-group">
+                <button type="button" class="btn btn-outline-primary btn-sm" onclick="selectAllBookings()">
+                    <i class="fas fa-check-square"></i> Chọn tất cả
+                </button>
+                <button type="button" class="btn btn-outline-info btn-sm" onclick="showBulkEmailModal()">
+                    <i class="fas fa-envelope"></i> Gửi email hàng loạt
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th width="30">
+                                <input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)" />
+                            </th>
+                            <th width="80">Mã</th>
+                            <th width="180">Thời gian</th>
+                            <th>Phòng</th>
+                            <th>Khách hàng</th>
+                            <th width="120">Số người</th>
+                            <th width="130">Tổng tiền</th>
+                            <th width="120">Trạng thái</th>
+                            <th width="100">Đã duyệt</th>
+                            <th width="200">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var booking in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <input type="checkbox" class="booking-checkbox" value="@booking.Id" />
+                                </td>
+                                <td>
+                                    <strong>#@booking.Id</strong>
+                                </td>
+                                <td>
+                                    <div class="fw-bold">@booking.StartTime.ToString("dd/MM/yyyy HH:mm")</div>
+                                    <div class="text-muted small">Đến @booking.EndTime.ToString("HH:mm")</div>
+                                    <div class="text-muted small">
+                                        @((booking.EndTime - booking.StartTime).TotalHours.ToString("0.##")) giờ
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold">@(booking.Room?.Name ?? "N/A")</div>
+                                    @if (!string.IsNullOrEmpty(booking.SpecialRequests))
+                                    {
+                                        <div class="text-muted small" title="@booking.SpecialRequests">
+                                            <i class="fas fa-star"></i> Yêu cầu đặc biệt
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="fw-bold">@(booking.User?.Email ?? "N/A")</div>
+                                    @if (booking.User != null)
+                                    {
+                                        <div class="text-muted small">@booking.User.FirstName @booking.User.LastName</div>
+                                        <div class="text-muted small">@booking.User.PhoneNumber</div>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">@booking.NumberOfPeople người</span>
+                                </td>
+                                <td>
+                                    <strong class="text-success">@booking.TotalPrice.ToString("N0") ₫</strong>
+                                </td>
+                                <td>
+                                    @{
+                                        var statusClass = booking.Status switch
+                                        {
+                                            "Confirmed" => "bg-success",
+                                            "Completed" => "bg-info",
+                                            "Processing" => "bg-warning",
+                                            "Cancelled" => "bg-danger",
+                                            "CheckedIn" => "bg-primary",
+                                            _ => "bg-secondary"
+                                        };
+                                        var statusText = booking.Status switch
+                                        {
+                                            "Pending" => "Chờ duyệt",
+                                            "Confirmed" => "Đã xác nhận",
+                                            "Completed" => "Hoàn thành",
+                                            "Processing" => "Đang xử lý",
+                                            "Cancelled" => "Đã hủy",
+                                            "CheckedIn" => "Đã check-in",
+                                            _ => booking.Status
+                                        };
+                                    }
+                                    <span class="badge @statusClass">@statusText</span>
+                                </td>
+                                <td>
+                                    @if (booking.IsApproved)
+                                    {
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check"></i> Đã duyệt
+                                        </span>
+                                        <div class="text-muted small">@booking.ConfirmedAt?.ToString("dd/MM/yyyy HH:mm")</div>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-clock"></i> Chờ duyệt
+                                        </span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <a asp-action="Details" asp-route-id="@booking.Id"
+                                           class="btn btn-outline-primary" title="Chi tiết">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@booking.Id"
+                                           class="btn btn-outline-secondary" title="Sửa">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+
+                                        @if (!booking.IsApproved && booking.Status != "Cancelled")
+                                        {
+                                            <form asp-action="Approve" method="post" class="d-inline">
+                                                <input type="hidden" name="id" value="@booking.Id" />
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="btn btn-outline-success" title="Duyệt">
+                                                    <i class="fas fa-check"></i>
+                                                </button>
+                                            </form>
+                                        }
+
+                                        @if (booking.Status != "Cancelled")
+                                        {
+                                            <button type="button" class="btn btn-outline-warning"
+                                                    data-bs-toggle="modal" data-bs-target="#cancelModal@(booking.Id)" title="Hủy">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                        }
+
+                                        <button type="button" class="btn btn-outline-danger"
+                                                data-bs-toggle="modal" data-bs-target="#deleteModal@(booking.Id)" title="Xóa">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+
+                                    <!-- Quick Actions Dropdown -->
+                                    <div class="dropdown d-inline-block">
+                                        <button class="btn btn-outline-info btn-sm dropdown-toggle" type="button"
+                                                data-bs-toggle="dropdown" aria-expanded="false">
+                                            <i class="fas fa-bolt"></i>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            @if (booking.Status == "Confirmed")
+                                            {
+                                                <li>
+                                                    <a class="dropdown-item" href="#" onclick="quickAction(@booking.Id, 'mark-completed')">
+                                                        <i class="fas fa-flag-checkered"></i> Đánh dấu hoàn thành
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <form asp-action="CheckIn" method="post" class="d-inline">
+                                                        <input type="hidden" name="id" value="@booking.Id" />
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="dropdown-item">
+                                                            <i class="fas fa-sign-in-alt"></i> Check-in
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            }
+                                            @if (booking.Status == "CheckedIn")
+                                            {
+                                                <li>
+                                                    <form asp-action="CheckOut" method="post" class="d-inline">
+                                                        <input type="hidden" name="id" value="@booking.Id" />
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="submit" class="dropdown-item">
+                                                            <i class="fas fa-sign-out-alt"></i> Check-out
+                                                        </button>
+                                                    </form>
+                                                </li>
+                                            }
+                                            <li>
+                                                <a class="dropdown-item" href="#" onclick="quickAction(@booking.Id, 'send-reminder')">
+                                                    <i class="fas fa-bell"></i> Gửi nhắc nhở
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item" href="#" onclick="quickAction(@booking.Id, 'resend-confirmation')">
+                                                    <i class="fas fa-paper-plane"></i> Gửi lại xác nhận
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                    <!-- Cancel Modal -->
+                                    <div class="modal fade" id="cancelModal@(booking.Id)" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">Hủy đơn đặt #@booking.Id</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <form asp-action="Cancel" method="post">
+                                                    <div class="modal-body">
+                                                        <input type="hidden" name="id" value="@booking.Id" />
+                                                        @Html.AntiForgeryToken()
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Lý do hủy</label>
+                                                            <textarea name="reason" class="form-control" rows="3"
+                                                                  placeholder="Nhập lý do hủy đơn đặt..."></textarea>
+                                                        </div>
+                                                        <div class="alert alert-warning">
+                                                            <i class="fas fa-exclamation-triangle"></i>
+                                                            Thao tác này sẽ gửi email thông báo hủy cho khách hàng!
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                                                        <button type="submit" class="btn btn-danger">Xác nhận hủy</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Delete Modal -->
+                                    <div class="modal fade" id="deleteModal@(booking.Id)" tabindex="-1">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title">Xác nhận xóa</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p>Bạn có chắc chắn muốn xóa đơn đặt <strong>#@booking.Id</strong>?</p>
+                                                    <div class="alert alert-danger">
+                                                        <i class="fas fa-exclamation-circle"></i>
+                                                        <strong>Cảnh báo:</strong> Thao tác này không thể hoàn tác và sẽ xóa tất cả dữ liệu liên quan!
+                                                    </div>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <form asp-action="Delete" method="post">
+                                                        <input type="hidden" name="id" value="@booking.Id" />
+                                                        @Html.AntiForgeryToken()
+                                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                                                        <button type="submit" class="btn btn-danger">Xóa</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="10" class="text-center py-5">
+                                    <div class="text-muted">
+                                        <i class="fas fa-inbox fa-4x mb-3"></i>
+                                        <h5>Không tìm thấy đơn đặt nào</h5>
+                                        <p>Hãy thử thay đổi bộ lọc hoặc tạo đơn đặt mới</p>
+                                        <a asp-action="Index" class="btn btn-primary">Xóa bộ lọc</a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Email Modal -->
+<div class="modal fade" id="bulkEmailModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Gửi email hàng loạt</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Tiêu đề email</label>
+                    <input type="text" id="bulkEmailSubject" class="form-control" placeholder="Nhập tiêu đề email..." />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Nội dung email</label>
+                    <textarea id="bulkEmailMessage" class="form-control" rows="6"
+                              placeholder="Nhập nội dung email..."></textarea>
+                </div>
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    Email sẽ được gửi đến tất cả khách hàng được chọn trong danh sách.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-primary" onclick="sendBulkEmail()">Gửi email</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Quick actions
+        async function quickAction(bookingId, action) {
+            if (!confirm('Bạn có chắc chắn muốn thực hiện thao tác này?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch('@Url.Action("QuickAction")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    },
+                    body: JSON.stringify({ id: bookingId, action: action })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    showToast('success', result.message);
+                    setTimeout(() => location.reload(), 1500);
+                } else {
+                    showToast('error', result.message);
+                }
+            } catch (error) {
+                showToast('error', 'Có lỗi xảy ra khi thực hiện thao tác');
+            }
+        }
+
+        // Bulk email functions
+        function toggleSelectAll(checkbox) {
+            const checkboxes = document.querySelectorAll('.booking-checkbox');
+            checkboxes.forEach(cb => cb.checked = checkbox.checked);
+        }
+
+        function selectAllBookings() {
+            const checkboxes = document.querySelectorAll('.booking-checkbox');
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+
+            checkboxes.forEach(cb => cb.checked = !allChecked);
+            document.getElementById('selectAll').checked = !allChecked;
+        }
+
+        function showBulkEmailModal() {
+            const selectedBookings = getSelectedBookings();
+            if (selectedBookings.length === 0) {
+                alert('Vui lòng chọn ít nhất một booking để gửi email');
+                return;
+            }
+
+            $('#bulkEmailModal').modal('show');
+        }
+
+        async function sendBulkEmail() {
+            const subject = document.getElementById('bulkEmailSubject').value;
+            const message = document.getElementById('bulkEmailMessage').value;
+            const bookingIds = getSelectedBookings();
+
+            if (!subject || !message) {
+                alert('Vui lòng nhập đầy đủ tiêu đề và nội dung email');
+                return;
+            }
+
+            try {
+                const response = await fetch('@Url.Action("SendBulkEmail")', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]').value
+                    },
+                    body: JSON.stringify({ bookingIds, subject, message })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    $('#bulkEmailModal').modal('hide');
+                    showToast('success', result.message);
+                    // Clear form
+                    document.getElementById('bulkEmailSubject').value = '';
+                    document.getElementById('bulkEmailMessage').value = '';
+                } else {
+                    showToast('error', result.message);
+                }
+            } catch (error) {
+                showToast('error', 'Có lỗi xảy ra khi gửi email');
+            }
+        }
+
+        function getSelectedBookings() {
+            const checkboxes = document.querySelectorAll('.booking-checkbox:checked');
+            return Array.from(checkboxes).map(cb => cb.value);
+        }
+
+        function showToast(type, message) {
+            // Simple toast implementation - you can replace with a proper toast library
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            toast.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 5000);
+        }
+
+        // Auto-close alerts after 5 seconds
+        document.addEventListener('DOMContentLoaded', function() {
+            const alerts = document.querySelectorAll('.alert:not(.alert-permanent)');
+            alerts.forEach(alert => {
+                setTimeout(() => {
+                    const bsAlert = new bootstrap.Alert(alert);
+                    bsAlert.close();
+                }, 5000);
+            });
+        });
+    </script>
+}

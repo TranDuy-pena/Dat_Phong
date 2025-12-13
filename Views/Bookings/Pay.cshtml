@@ -1,0 +1,86 @@
+﻿@model WebApplication4.Models.Booking
+@{
+    ViewData["Title"] = "Thanh toán đặt phòng";
+
+    var deadline = Model.PaymentDue ?? DateTime.Now.AddMinutes(10);
+    string FTien(decimal v) =>
+        string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:c}", v);
+
+    var start = Model.StartTime;
+    var end = Model.EndTime;
+}
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h3 class="mb-3">Thanh toán đặt phòng</h3>
+
+        <p><b>Phòng:</b> @Model.Room?.Name</p>
+
+        <!-- Thời gian: chỉ in ngày 1 lần + khoảng giờ -->
+        <p>
+            <b>Thời gian:</b>
+            @start.ToString("dd/MM/yyyy"),
+            @start.ToString("HH:mm") – @end.ToString("HH:mm")
+        </p>
+
+        <p>
+            <b>Số tiền:</b>
+            <span class="fs-5 fw-semibold">@FTien(Model.TotalPrice)</span>
+        </p>
+
+        <div class="row g-3 align-items-center">
+            <div class="col-auto">
+                @* Thay ảnh QR thật nếu có *@
+                <img src="~/img/anhqr2.jpg"
+                     alt="QR"
+                     width="200"
+                     height="200"
+                     class="border rounded" />
+            </div>
+            <div class="col">
+                <div class="alert alert-warning mb-2">
+                    Vui lòng chuyển khoản trong <b id="countdown">10:00</b>.
+                </div>
+                <ul class="mb-3">
+                    <li>Ngân hàng: <b>VIETCOMBANK</b></li>
+                    <li>STK: <b>0123456789</b></li>
+                    <li>Nội dung: <b>BOOK-@Model.Id</b></li>
+                </ul>
+
+                <form asp-action="ConfirmPaid" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <button class="btn btn-success">Tôi đã chuyển khoản</button>
+                </form>
+                <a asp-action="My" class="btn btn-outline-secondary">Quay lại</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Đếm ngược tới hạn thanh toán
+        const deadline = new Date('@deadline.ToString("yyyy-MM-ddTHH:mm:ss")');
+        const cd = document.getElementById('countdown');
+
+        function tick() {
+            const now = new Date();
+            let s = Math.floor((deadline - now) / 1000);
+
+            if (s <= 0) {
+                cd.innerText = '00:00';
+                // quá hạn -> về lịch sử (server sẽ hủy)
+                window.location = '@Url.Action("My", "Bookings")';
+                return;
+            }
+
+            const m = Math.floor(s / 60);
+            s = s % 60;
+            cd.innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        }
+
+        tick();
+        setInterval(tick, 1000);
+    </script>
+}

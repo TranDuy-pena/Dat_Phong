@@ -1,0 +1,266 @@
+﻿@model WebApplication4.Controllers.RegisterVM
+@{
+    ViewData["Title"] = "Đăng ký";
+}
+
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow-lg border-0 rounded-4">
+                <div class="card-header bg-gradient-primary text-white py-4 rounded-top-4">
+                    <div class="text-center">
+                        <h2 class="mb-1"><i class="fas fa-user-plus me-2"></i>Đăng ký tài khoản</h2>
+                        <p class="mb-0 opacity-75">Tạo tài khoản để đặt phòng và trải nghiệm dịch vụ tốt nhất</p>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+                    <!-- Thông báo lỗi -->
+                    @if (TempData["Ok"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show d-flex align-items-center rounded-3">
+                            <i class="fas fa-check-circle me-2 fs-5"></i>
+                            <div>@TempData["Ok"]</div>
+                            <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <div class="text-danger mb-4 rounded-3 p-3 bg-danger bg-opacity-10" asp-validation-summary="All"></div>
+
+                    <form asp-action="Register" method="post" class="needs-validation" novalidate>
+                        @Html.AntiForgeryToken()
+
+                        <!-- Email -->
+                        <div class="form-group mb-4">
+                            <label class="form-label fw-semibold mb-2" asp-for="Email">
+                                <i class="fas fa-envelope me-2 text-primary"></i>Email
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0">
+                                    <i class="fas fa-at text-muted"></i>
+                                </span>
+                                <input asp-for="Email" class="form-control border-start-0 py-3"
+                                       placeholder="Nhập email của bạn" />
+                            </div>
+                            <span asp-validation-for="Email" class="text-danger small mt-1"></span>
+                        </div>
+
+                        <!-- Họ và tên -->
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <label class="form-label fw-semibold mb-2" asp-for="FirstName">
+                                    <i class="fas fa-user me-2 text-primary"></i>Họ
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0">
+                                        <i class="fas fa-user text-muted"></i>
+                                    </span>
+                                    <input asp-for="FirstName" class="form-control border-start-0 py-3"
+                                           placeholder="Nhập họ của bạn" />
+                                </div>
+                                <span asp-validation-for="FirstName" class="text-danger small mt-1"></span>
+                            </div>
+
+                            <div class="col-md-6 mb-4">
+                                <label class="form-label fw-semibold mb-2" asp-for="LastName">
+                                    <i class="fas fa-user me-2 text-primary"></i>Tên
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0">
+                                        <i class="fas fa-user text-muted"></i>
+                                    </span>
+                                    <input asp-for="LastName" class="form-control border-start-0 py-3"
+                                           placeholder="Nhập tên của bạn" />
+                                </div>
+                                <span asp-validation-for="LastName" class="text-danger small mt-1"></span>
+                            </div>
+                        </div>
+
+                        <!-- Mật khẩu -->
+                        <div class="form-group mb-4">
+                            <label class="form-label fw-semibold mb-2" asp-for="Password">
+                                <i class="fas fa-lock me-2 text-primary"></i>Mật khẩu
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0">
+                                    <i class="fas fa-key text-muted"></i>
+                                </span>
+                                <input asp-for="Password" class="form-control border-start-0 py-3"
+                                       type="password" id="password" placeholder="Nhập mật khẩu" />
+                                <button type="button" class="input-group-text bg-light border-start-0"
+                                        id="togglePassword">
+                                    <i class="fas fa-eye text-muted"></i>
+                                </button>
+                            </div>
+                            <div class="form-text mt-1">
+                                <i class="fas fa-info-circle me-1"></i>Mật khẩu ít nhất 6 ký tự
+                            </div>
+                            <span asp-validation-for="Password" class="text-danger small mt-1"></span>
+                        </div>
+
+
+
+                        <!-- Nút đăng ký -->
+                        <div class="d-grid mb-4">
+                            <button type="submit" class="btn btn-primary btn-lg py-3 rounded-3 fw-semibold">
+                                <i class="fas fa-user-plus me-2"></i>Tạo tài khoản
+                            </button>
+                        </div>
+
+                        <!-- Đăng nhập -->
+                        <div class="text-center pt-3 border-top">
+                            <p class="text-muted mb-2">Đã có tài khoản?</p>
+                            <a asp-action="Login" asp-controller="Auth"
+                               class="btn btn-outline-primary px-4 rounded-3">
+                                <i class="fas fa-sign-in-alt me-2"></i>Đăng nhập ngay
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Ưu điểm khi đăng ký -->
+            <div class="row mt-4 g-3">
+                <div class="col-md-4">
+                    <div class="card border-0 h-100 bg-light">
+                        <div class="card-body text-center p-3">
+                            <div class="mb-2">
+                                <i class="fas fa-bolt text-warning fs-3"></i>
+                            </div>
+                            <h6 class="fw-semibold mb-1">Đặt phòng nhanh</h6>
+                            <p class="small text-muted mb-0">Chỉ với vài bước đơn giản</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 h-100 bg-light">
+                        <div class="card-body text-center p-3">
+                            <div class="mb-2">
+                                <i class="fas fa-gift text-success fs-3"></i>
+                            </div>
+                            <h6 class="fw-semibold mb-1">Ưu đãi đặc biệt</h6>
+                            <p class="small text-muted mb-0">Nhận khuyến mãi dành riêng</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-0 h-100 bg-light">
+                        <div class="card-body text-center p-3">
+                            <div class="mb-2">
+                                <i class="fas fa-history text-info fs-3"></i>
+                            </div>
+                            <h6 class="fw-semibold mb-1">Lịch sử đặt phòng</h6>
+                            <p class="small text-muted mb-0">Theo dõi đơn hàng dễ dàng</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        // Toggle hiển thị mật khẩu
+        document.addEventListener('DOMContentLoaded', function() {
+            const togglePassword = document.getElementById('togglePassword');
+            const password = document.getElementById('password');
+
+            if (togglePassword && password) {
+                togglePassword.addEventListener('click', function() {
+                    const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+                    password.setAttribute('type', type);
+                    this.innerHTML = type === 'password' ?
+                        '<i class="fas fa-eye text-muted"></i>' :
+                        '<i class="fas fa-eye-slash text-muted"></i>';
+                });
+            }
+
+            // Form validation
+            const forms = document.querySelectorAll('.needs-validation');
+            Array.from(forms).forEach(form => {
+                form.addEventListener('submit', event => {
+                    if (!form.checkValidity()) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    }
+                    form.classList.add('was-validated');
+                }, false);
+            });
+        });
+    </script>
+
+    <style>
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, #1e66ff, #0d6efd) !important;
+        }
+
+        .card {
+            border: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+
+        .form-control:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+
+        .input-group-text {
+            transition: all 0.3s ease;
+        }
+
+        .input-group:focus-within .input-group-text {
+            background-color: #e3f2fd;
+            border-color: #0d6efd;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1e66ff, #0d6efd);
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+            .btn-primary:hover {
+                transform: translateY(-2px);
+                box-shadow: 0 5px 15px rgba(13, 110, 253, 0.3);
+            }
+
+        .btn-outline-primary:hover {
+            transform: translateY(-2px);
+        }
+
+        .form-check-input:checked {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+
+        .alert {
+            border: none;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+        }
+
+
+
+        .form-group {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+            .form-group:nth-child(1) {
+                animation-delay: 0.1s;
+            }
+
+            .form-group:nth-child(2) {
+                animation-delay: 0.2s;
+            }
+
+            .form-group:nth-child(3) {
+                animation-delay: 0.3s;
+            }
+
+            .form-group:nth-child(4) {
+                animation-delay: 0.4s;
+            }
+    </style>
+}

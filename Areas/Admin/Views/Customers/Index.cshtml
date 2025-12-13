@@ -1,0 +1,24 @@
+﻿@using WebApplication4.Models.ViewModels
+@model IEnumerable<CustomerBrief>
+@{
+    ViewData["Title"] = "Khách hàng";
+}
+<h2 class="mb-3">Khách hàng</h2>
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead><tr><th>Email</th><th>Tên</th><th>Đơn</th><th>Chi tiêu</th><th>Hạng</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var c in Model)
+            {
+                <tr>
+                    <td>@c.Email</td>
+                    <td>@c.Name</td>
+                    <td>@c.Orders</td>
+                    <td>@c.Spent.ToString("c")</td>
+                    <td>@c.Rank</td>
+                    <td><a asp-action="Details" asp-route-id="@c.Id" class="btn btn-sm btn-outline-primary">Chi tiết</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

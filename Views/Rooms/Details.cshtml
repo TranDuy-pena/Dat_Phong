@@ -1,0 +1,560 @@
+﻿@model WebApplication4.Models.ViewModels.BookingViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Đặt phòng - " + Model.RoomName;
+    var options = ViewBag.Options as Dictionary<string, (string label, decimal pricePerHour)> ?? new();
+    var features = ViewBag.Features as List<string> ?? new();
+
+    // ✅ QueryParams dùng để restore optionsQty sau login / hoặc khi validate lỗi
+    var qp = ViewBag.QueryParams as Dictionary<string, string> ?? new Dictionary<string, string>();
+}
+
+<link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/main.min.css" rel="stylesheet" />
+
+<h2 class="mb-3">@Model.RoomName</h2>
+
+@if (TempData["Ok"] != null)
+{
+    <div class="alert alert-success">@TempData["Ok"]</div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form id="bookingForm"
+              data-booking-form="1"
+              asp-action="Book" method="post"
+              class="card card-body">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="RoomId" />
+
+            @* ✅ Hidden ISO để mang theo giờ chọn (phục vụ returnUrl + post draft) *@
+            <input type="hidden" name="StartTime" id="StartTimeIso" value="@Model.StartTime.ToString("O")" />
+            <input type="hidden" name="EndTime" id="EndTimeIso" value="@Model.EndTime.ToString("O")" />
+
+            <div class="row g-3">
+                <div class="col-6">
+                    <label asp-for="StartTime" class="form-label">Bắt đầu</label>
+
+                    @* ✅ datetime-local *@
+                    <input asp-for="StartTime"
+                           id="StartTime"
+                           type="datetime-local"
+                           class="form-control"
+                           value="@Model.StartTime.ToString("yyyy-MM-ddTHH:mm")" />
+
+                    <span class="text-danger small" asp-validation-for="StartTime"></span>
+                </div>
+
+                <div class="col-6">
+                    <label asp-for="EndTime" class="form-label">Kết thúc</label>
+
+                    @* ✅ datetime-local *@
+                    <input asp-for="EndTime"
+                           id="EndTime"
+                           type="datetime-local"
+                           class="form-control"
+                           value="@Model.EndTime.ToString("yyyy-MM-ddTHH:mm")" />
+
+                    <span class="text-danger small" asp-validation-for="EndTime"></span>
+                </div>
+
+                <div class="col-6">
+                    <label asp-for="NumberOfPeople" class="form-label">Số người</label>
+                    <input asp-for="NumberOfPeople" id="NumberOfPeople" type="number" min="1" max="@Model.MaxPeople" class="form-control" />
+                    <div class="form-text">Tối đa: @Model.MaxPeople người</div>
+                    <span class="text-danger small" asp-validation-for="NumberOfPeople"></span>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-label">Tiện ích bổ sung (tính theo giờ)</label>
+
+                    <div class="list-group">
+                        @foreach (var kv in options)
+                        {
+                            var code = kv.Key;
+                            var meta = kv.Value;
+
+                            // ✅ lấy giá trị restore từ ViewBag.QueryParams nếu có
+                            var initQty = qp.TryGetValue(code, out var v) ? v : "0";
+
+                            <div class="list-group-item d-flex align-items-center justify-content-between">
+                                <div class="me-3">
+                                    <div class="fw-semibold">@meta.label</div>
+                                    <div class="text-muted small">
+                                        @string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:c}", meta.pricePerHour)/giờ
+                                    </div>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-2">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm qty-minus" data-target="qty_@code">−</button>
+                                    <input type="number"
+                                           class="form-control form-control-sm text-center opt-qty"
+                                           style="width:65px"
+                                           id="qty_@code"
+                                           name="optionsQty[@code]"
+                                           value="@initQty"
+                                           min="0" step="1"
+                                           data-price="@meta.pricePerHour.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                                    <button type="button" class="btn btn-outline-secondary btn-sm qty-plus" data-target="qty_@code">+</button>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <label asp-for="SpecialRequests" class="form-label">Ghi chú / Yêu cầu đặc biệt</label>
+                    <textarea asp-for="SpecialRequests" id="SpecialRequests" class="form-control" rows="3"
+                              placeholder="Yêu cầu set up, số chai nước, sơ đồ chỗ ngồi, yêu cầu khác..."></textarea>
+                </div>
+
+                @* (Nếu BookingViewModel có PromoCode thì hiện luôn; nếu không có thì bạn xóa block này) *@
+                @if (ViewData.ModelMetadata.Properties.Any(p => p.PropertyName == "PromoCode"))
+                {
+                    <div class="col-6">
+                        <label asp-for="PromoCode" class="form-label">Mã giảm giá</label>
+                        <input asp-for="PromoCode" id="PromoCode" class="form-control" placeholder="Nhập mã (nếu có)" />
+                        <span class="text-danger small" asp-validation-for="PromoCode"></span>
+                    </div>
+                }
+            </div>
+
+            <hr />
+            <div class="d-flex flex-column gap-1">
+                <div>
+                    Đơn giá phòng:
+                    <b id="roomPriceText">@string.Format(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"), "{0:c}", Model.PricePerHour)</b> / giờ
+                </div>
+                <div>Phụ phí tiện ích/giờ: <b id="optPerHour">0 ₫</b></div>
+                <div>Thời lượng: <b id="hours">0.00</b> giờ</div>
+                <div class="fs-5">Tạm tính: <b id="totalPreview">0 ₫</b></div>
+            </div>
+
+            <div class="mt-3 d-flex gap-2">
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-calendar-check me-2"></i>Đặt phòng
+                </button>
+
+                <a asp-action="Index" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Quay lại
+                </a>
+            </div>
+
+            @if (User.Identity == null || !User.Identity.IsAuthenticated)
+            {
+                <div class="alert alert-warning mt-3">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Vui lòng đăng nhập. Khi bấm <b>Đặt phòng</b>, hệ thống sẽ chuyển bạn sang trang đăng nhập và tự giữ lại thông tin vừa nhập.
+                    <br />
+                    <a id="loginLink" asp-controller="Auth" asp-action="Login"
+                       asp-route-returnUrl="@(Context.Request.Path + Context.Request.QueryString)">Đăng nhập</a>
+                </div>
+            }
+        </form>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="fas fa-check-circle me-2 text-success"></i>Tiện ích phòng
+                </h5>
+                @if (features.Count == 0)
+                {
+                    <div class="text-muted">Chưa có tiện ích được khai báo.</div>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var f in features)
+                        {
+                            <span class="badge bg-success fw-normal p-2">
+                                <i class="fas fa-check me-1"></i>@f
+                            </span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title mb-3">
+                    <i class="fas fa-calendar-alt me-2 text-primary"></i>Lịch phòng
+                </h5>
+                <div id="fc" style="min-height:620px;"></div>
+                <div class="text-muted small mt-2">
+                    <i class="fas fa-lightbulb me-1"></i>
+                    <strong>Hướng dẫn:</strong> Kéo thả để chọn khung giờ, lịch sẽ tự động điền vào form bên trái.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/locales-all.global.min.js"></script>
+
+    <script>
+        // ===== Giá trị từ server (an toàn, không bị lỗi dấu phẩy/dấu chấm)
+        const roomPrice = JSON.parse('@Html.Raw(JsonSerializer.Serialize(Model.PricePerHour))');
+        const roomId    = JSON.parse('@Html.Raw(JsonSerializer.Serialize(Model.RoomId))');
+        const initDate  = JSON.parse('@Html.Raw(JsonSerializer.Serialize(Model.StartTime.ToString("yyyy-MM-dd")))');
+
+        const savedStartStr = JSON.parse('@Html.Raw(JsonSerializer.Serialize(Model.StartTime.ToString("O")))');
+        const savedEndStr   = JSON.parse('@Html.Raw(JsonSerializer.Serialize(Model.EndTime.ToString("O")))');
+
+        const savedStart = savedStartStr ? new Date(savedStartStr) : null;
+        const savedEnd   = savedEndStr ? new Date(savedEndStr) : null;
+
+        const moneyFmt = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+
+        function toLocalDatetimeValue(d) {
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        // ✅ tạo string kiểu .NET "O" (7 chữ số phần thập phân) nhưng không dùng UTC để tránh lệch giờ
+        function toDotNetRoundtripLocal(d) {
+            const pad2 = n => String(n).padStart(2, '0');
+            const pad3 = n => String(n).padStart(3, '0');
+            // yyyy-MM-ddTHH:mm:ss.fffffff
+            return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}.${pad3(d.getMilliseconds())}0000`;
+        }
+
+        function syncIsoHiddenFromLocalInputs() {
+            const sVal = document.getElementById("StartTime")?.value;
+            const eVal = document.getElementById("EndTime")?.value;
+
+            const s = sVal ? new Date(sVal) : null;
+            const e = eVal ? new Date(eVal) : null;
+
+            if (s && !isNaN(s)) document.getElementById('StartTimeIso').value = toDotNetRoundtripLocal(s);
+            if (e && !isNaN(e)) document.getElementById('EndTimeIso').value = toDotNetRoundtripLocal(e);
+        }
+
+        function getHours() {
+            const sVal = document.getElementById("StartTime")?.value;
+            const eVal = document.getElementById("EndTime")?.value;
+            const s = sVal ? new Date(sVal) : null;
+            const e = eVal ? new Date(eVal) : null;
+            if (!s || !e) return 0;
+            const diff = (e - s) / 36e5;
+            return isNaN(diff) || diff <= 0 ? 0 : diff;
+        }
+
+        function sumOptionsPerHour() {
+            let sum = 0;
+            document.querySelectorAll('.opt-qty').forEach(input => {
+                const qty = Number(input.value || 0);
+                const price = Number(input.dataset.price || 0);
+                if (!isNaN(qty) && !isNaN(price)) sum += qty * price;
+            });
+            return sum;
+        }
+
+        function recalc() {
+            const hours = getHours();
+            const optH = sumOptionsPerHour();
+            const total = hours * (Number(roomPrice) + optH);
+
+            document.getElementById('hours').innerText = hours.toFixed(2);
+            document.getElementById('optPerHour').innerText = moneyFmt.format(optH);
+            document.getElementById('totalPreview').innerText = moneyFmt.format(total);
+        }
+
+        // +/- options
+        document.querySelectorAll('.qty-plus').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.dataset.target;
+                const el = document.getElementById(id);
+                el.value = Math.max(0, Number(el.value || 0) + 1);
+                recalc();
+            });
+        });
+        document.querySelectorAll('.qty-minus').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.dataset.target;
+                const el = document.getElementById(id);
+                el.value = Math.max(0, Number(el.value || 0) - 1);
+                recalc();
+            });
+        });
+
+        document.querySelectorAll('.opt-qty').forEach(i => i.addEventListener('input', recalc));
+
+        document.getElementById("StartTime")?.addEventListener('change', () => {
+            recalc();
+            syncIsoHiddenFromLocalInputs();
+        });
+        document.getElementById("EndTime")?.addEventListener('change', () => {
+            recalc();
+            syncIsoHiddenFromLocalInputs();
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // ✅ nếu input bị trống (trường hợp browser hiếm), fill lại
+            const sInp = document.getElementById('StartTime');
+            const eInp = document.getElementById('EndTime');
+            if (sInp && (!sInp.value) && savedStart && !isNaN(savedStart)) sInp.value = toLocalDatetimeValue(savedStart);
+            if (eInp && (!eInp.value) && savedEnd && !isNaN(savedEnd)) eInp.value = toLocalDatetimeValue(savedEnd);
+
+            // ✅ sync hidden ISO ngay khi load
+            syncIsoHiddenFromLocalInputs();
+
+            // ✅ tính tiền ngay khi load
+            recalc();
+
+            const calendarEl = document.getElementById('fc');
+            const calendar = new FullCalendar.Calendar(calendarEl, {
+                locale: 'vi',
+                initialView: 'timeGridWeek',
+                initialDate: initDate,
+
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                },
+                buttonText: { today: 'Hôm nay', month: 'Tháng', week: 'Tuần', day: 'Ngày' },
+
+                height: 'auto',
+                nowIndicator: true,
+                allDaySlot: false,
+                slotMinTime: '07:00:00',
+                slotMaxTime: '22:00:00',
+                selectable: true,
+                selectMirror: true,
+                selectOverlap: false,
+                eventOverlap: false,
+                unselectAuto: false,
+
+                // ✅ CHẶN: thời gian đã qua + không cho kéo qua đêm + (tuỳ chọn) tối thiểu 1 giờ
+                selectAllow: function (selectInfo) {
+                    const now = new Date();
+
+                    // Month view: chỉ chặn ngày quá khứ
+                    if (calendar.view.type === 'dayGridMonth') {
+                        const startDate = new Date(selectInfo.start.getFullYear(), selectInfo.start.getMonth(), selectInfo.start.getDate());
+                        const todayDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+                        return startDate >= todayDate;
+                    }
+
+                    if (selectInfo.start < now) return false;
+
+                    const s = selectInfo.start;
+                    const e = selectInfo.end;
+
+                    const sameDay =
+                        s.getFullYear() === e.getFullYear() &&
+                        s.getMonth() === e.getMonth() &&
+                        s.getDate() === e.getDate();
+
+                    if (!sameDay) return false;
+
+                    const minMs = 60 * 60 * 1000;
+                    if ((e - s) < minMs) return false;
+
+                    return true;
+                },
+
+                events: async (info, success, failure) => {
+                    try {
+                        const url = `/Rooms/CalendarRange?roomId=${roomId}&start=${encodeURIComponent(info.startStr)}&end=${encodeURIComponent(info.endStr)}`;
+                        const resp = await fetch(url);
+                        const raw = await resp.json();
+
+                        const evs = (raw || []).map(x => ({
+                            title: `${x.attendees ?? 0} người • ${getStatusText(x.status)}`,
+                            start: x.start,
+                            end: x.end,
+                            editable: false,
+                            backgroundColor: getStatusColor(x.status),
+                            borderColor: '#2563eb'
+                        }));
+                        success(evs);
+                    } catch (e) {
+                        failure(e);
+                    }
+                },
+
+                // ✅ Khi kéo chọn giờ: set input datetime-local + update hidden ISO
+                select: (info) => {
+                    if (calendar.view.type === 'dayGridMonth') {
+                        calendar.changeView('timeGridDay', info.start);
+                        return;
+                    }
+
+                    document.getElementById('StartTime').value = toLocalDatetimeValue(info.start);
+                    document.getElementById('EndTime').value   = toLocalDatetimeValue(info.end);
+
+                    // ✅ update hidden ISO
+                    document.getElementById('StartTimeIso').value = toDotNetRoundtripLocal(info.start);
+                    document.getElementById('EndTimeIso').value   = toDotNetRoundtripLocal(info.end);
+
+                    recalc();
+                },
+
+                eventClick: (arg) => {
+                    const s = new Date(arg.event.start);
+                    const e = new Date(arg.event.end);
+                    const startTime = s.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                    const endTime = e.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+                    alert(`Đã có lịch đặt:\nThời gian: ${startTime} – ${endTime}\n${arg.event.title}`);
+                }
+            });
+
+            calendar.render();
+
+            // ✅ restore vùng giờ đã chọn
+            if (savedStart && !isNaN(savedStart) && savedEnd && !isNaN(savedEnd) && savedEnd > savedStart) {
+                calendar.gotoDate(savedStart);
+                if (calendar.view.type === 'dayGridMonth') {
+                    calendar.changeView('timeGridDay', savedStart);
+                }
+                calendar.select({ start: savedStart, end: savedEnd });
+
+                // ✅ sync hidden theo saved (đề phòng)
+                document.getElementById('StartTimeIso').value = toDotNetRoundtripLocal(savedStart);
+                document.getElementById('EndTimeIso').value   = toDotNetRoundtripLocal(savedEnd);
+            }
+
+            // ======== build returnUrl đủ fields (dùng hidden ISO) ========
+            const detailsBaseUrl = '@Url.Action("Details", "Rooms", new { id = Model.RoomId })';
+
+            function getOptionCodeFromInput(inputEl) {
+                if (inputEl?.id && inputEl.id.startsWith('qty_')) return inputEl.id.substring(4);
+                const name = inputEl?.name || "";
+                const m = name.match(/\[(.+?)\]/);
+                return m ? m[1] : "";
+            }
+
+            function buildReturnUrlWithAllFields() {
+                const params = new URLSearchParams();
+
+                const sIso = document.getElementById('StartTimeIso')?.value || "";
+                const eIso = document.getElementById('EndTimeIso')?.value || "";
+
+                if (sIso) params.set('startTime', sIso);
+                if (eIso) params.set('endTime', eIso);
+
+                const peopleVal = document.getElementById('NumberOfPeople')?.value;
+                if (peopleVal) params.set('people', peopleVal);
+
+                const reqVal = document.getElementById('SpecialRequests')?.value;
+                if (reqVal) params.set('requests', reqVal);
+
+                const promoEl = document.getElementById('PromoCode');
+                if (promoEl && promoEl.value) params.set('promoCode', promoEl.value);
+
+                document.querySelectorAll('.opt-qty').forEach(input => {
+                    const qty = Number(input.value || 0);
+                    if (!qty || qty <= 0) return;
+
+                    const code = getOptionCodeFromInput(input);
+                    if (!code) return;
+
+                    params.set(code, String(qty));
+                });
+
+                const joiner = detailsBaseUrl.includes('?') ? '&' : '?';
+                return `${detailsBaseUrl}${params.toString() ? joiner + params.toString() : ''}`;
+            }
+
+            function wireLoginReturnUrlBuilder() {
+                const link = document.getElementById('loginLink');
+                if (!link) return;
+
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+
+                    const returnUrl = buildReturnUrlWithAllFields();
+
+                    const loginUrl = new URL(link.href, window.location.origin);
+                    loginUrl.searchParams.set('returnUrl', returnUrl);
+
+                    window.location.href = loginUrl.toString();
+                });
+            }
+
+            wireLoginReturnUrlBuilder();
+        });
+
+        function getStatusText(status) {
+            switch (status) {
+                case 'Confirmed': return 'Đã xác nhận';
+                case 'PendingPayment': return 'Chờ thanh toán';
+                case 'Pending': return 'Chờ duyệt';
+                case 'Cancelled': return 'Đã hủy';
+                default: return status || '';
+            }
+        }
+
+        function getStatusColor(status) {
+            switch (status) {
+                case 'Confirmed': return '#22c55e';
+                case 'PendingPayment': return '#fbbf24';
+                case 'Pending': return '#fbbf24';
+                case 'Cancelled': return '#ef4444';
+                default: return '#60a5fa';
+            }
+        }
+    </script>
+
+    <style>
+        .fc-header-toolbar {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .fc-toolbar-title {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .fc-button-primary {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+
+            .fc-button-primary:hover {
+                background-color: #0b5ed7;
+                border-color: #0a58ca;
+            }
+
+        .fc-day-today {
+            background-color: rgba(13, 110, 253, 0.1) !important;
+        }
+
+        .fc-event {
+            border-radius: 4px;
+            padding: 2px 5px;
+            font-size: 0.9em;
+        }
+
+        .list-group-item {
+            transition: background-color 0.2s;
+        }
+
+            .list-group-item:hover {
+                background-color: #f8f9fa;
+            }
+
+        .opt-qty:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+
+        .btn-success {
+            background-color: #198754;
+            border-color: #198754;
+        }
+
+            .btn-success:hover {
+                background-color: #157347;
+                border-color: #146c43;
+            }
+    </style>
+}

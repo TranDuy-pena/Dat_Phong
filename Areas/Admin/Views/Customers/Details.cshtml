@@ -1,0 +1,42 @@
+﻿@using WebApplication4.Models
+@model (User user, IEnumerable<Booking> orders)
+@{
+    var sum = ViewBag.Summary; ViewData["Title"] = "KH: " + Model.user.Email;
+}
+<h2 class="mb-3">@Model.user.Email</h2>
+<div class="row g-3">
+    <div class="col-md-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5>Thông tin</h5>
+                <div><b>Họ tên:</b> @Model.user.FirstName @Model.user.LastName</div>
+                <div><b>Đăng ký:</b> @Model.user.CreatedAt:dd/MM/yyyy</div>
+                <div><b>Đơn:</b> @sum.Orders</div>
+                <div><b>Chi tiêu:</b> @((decimal)sum.Spent).ToString("c")</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5>Lịch sử đặt</h5>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead><tr><th>Thời gian</th><th>Phòng</th><th>Tổng</th><th>TT</th></tr></thead>
+                        <tbody>
+                            @foreach (var b in Model.orders)
+                            {
+                                <tr>
+                                    <td>@b.StartTime:dd/MM HH:mm – @b.EndTime:HH:mm</td>
+                                    <td>@b.Room?.Name</td>
+                                    <td>@b.TotalPrice.ToString("c")</td>
+                                    <td>@b.Status</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

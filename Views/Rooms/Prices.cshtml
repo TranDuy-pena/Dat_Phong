@@ -1,0 +1,395 @@
+﻿@{
+    ViewData["Title"] = "Bảng giá phòng";
+    Layout = "_Layout";
+}
+
+@section Styles {
+    <style>
+        .pricing-page-title {
+            font-size: 2.4rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .pricing-page-subtitle {
+            text-align: center;
+            max-width: 720px;
+            margin: 0 auto 2.5rem auto;
+            color: #6c757d;
+        }
+
+        .pricing-section {
+            padding: 3.5rem 0;
+        }
+
+            .pricing-section + .pricing-section {
+                border-top: 1px solid #eee;
+            }
+
+        .section-title {
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .section-subtitle {
+            text-align: center;
+            color: #6c757d;
+            max-width: 700px;
+            margin: 0 auto 2.5rem auto;
+        }
+
+        .card-pricing {
+            border-radius: 18px;
+            border: none;
+            padding-bottom: 1.8rem;
+            overflow: hidden;
+            background-color: #ffeceb;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+        }
+
+            .card-pricing.featured {
+                background-color: #f1513b;
+                color: #fff;
+            }
+
+                .card-pricing.featured .pricing-description,
+                .card-pricing.featured .pricing-price {
+                    color: #fff;
+                }
+
+                .card-pricing.featured .btn-pricing {
+                    background-color: #fff;
+                    color: #f1513b;
+                    border-color: #fff;
+                }
+
+        .pricing-image {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+        }
+
+        .card-body-pricing {
+            padding: 1.6rem 1.8rem 1rem;
+            flex: 1;
+        }
+
+        .pricing-name {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .pricing-description {
+            font-size: 0.96rem;
+            color: #6c757d;
+            margin-bottom: 1.6rem;
+        }
+
+        .pricing-divider {
+            width: 40%;
+            height: 1px;
+            background-color: currentColor;
+            opacity: 0.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .pricing-price {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #111;
+            margin-bottom: 1.5rem;
+        }
+
+        .pricing-extra {
+            font-size: 0.9rem;
+            color: inherit;
+            margin-bottom: 0.6rem;
+        }
+
+        .btn-pricing {
+            border-radius: 999px;
+            padding: 0.6rem 1.7rem;
+            border-width: 1px;
+            font-weight: 500;
+        }
+
+        .card-footer-pricing {
+            padding: 0 1.8rem 0.5rem;
+        }
+    </style>
+}
+
+<div class="container py-4">
+
+    <!-- HEADER CHUNG -->
+    <section class="pricing-section">
+        <h1 class="pricing-page-title">Bảng Giá Dịch Vụ Web Booking</h1>
+        <p class="pricing-page-subtitle">
+            Tham khảo các gói giá dành cho việc đặt phòng họp tại Web Booking.
+            Mỗi gói được thiết kế để phù hợp với quy mô cuộc họp và ngân sách khác nhau.
+        </p>
+    </section>
+
+    <!-- 1. PRICING PLANS (giờ lẻ) -->
+    <section class="pricing-section">
+        <h2 class="section-title">Gói Phòng Theo Giờ</h2>
+        <p class="section-subtitle">
+            Các gói giá cơ bản cho việc thuê phòng họp theo giờ, phù hợp cho buổi họp nhanh,
+            trao đổi khách hàng hoặc làm việc nhóm trong ngày.
+        </p>
+
+        <div class="row g-4">
+            <!-- Standard Room -->
+            <div class="col-md-4">
+                <div class="card-pricing h-100">
+                    <img src="~/img/PhongNho.jpg"
+                         asp-append-version="true"
+                         alt="Phòng tiêu chuẩn"
+                         class="pricing-image" />
+                    <div class="card-body-pricing">
+                        <h3 class="pricing-name">Phòng Tiêu Chuẩn</h3>
+                        <p class="pricing-description">
+                            Phù hợp cho các buổi họp nhỏ hoặc workshop nội bộ.
+                            Đầy đủ bàn họp, ghế ngồi và bảng viết.
+                        </p>
+                        <div class="pricing-divider"></div>
+                        <div class="pricing-price">250.000đ/giờ</div>
+                    </div>
+                    <div class="card-footer-pricing">
+                        <button class="btn btn-danger btn-pricing"
+                                onclick="location.href='/Bookings/Create'">
+                            Đặt ngay
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Premium Room -->
+            <div class="col-md-4">
+                <div class="card-pricing featured h-100">
+                    <img src="~/img/PhongVip.jpg"
+                         asp-append-version="true"
+                         alt="Phòng cao cấp"
+                         class="pricing-image" />
+                    <div class="card-body-pricing">
+                        <h3 class="pricing-name">Phòng Cao Cấp</h3>
+                        <p class="pricing-description">
+                            Không gian rộng rãi, nội thất sang trọng, trang bị màn hình lớn
+                            và hệ thống âm thanh phù hợp cho các buổi thuyết trình quan trọng.
+                        </p>
+                        <div class="pricing-divider"></div>
+                        <div class="pricing-price">400.000đ/giờ</div>
+                    </div>
+                    <div class="card-footer-pricing">
+                        <button class="btn btn-pricing"
+                                onclick="location.href='/Bookings/Create'">
+                            Đặt ngay
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Special Offer -->
+            <div class="col-md-4">
+                <div class="card-pricing h-100">
+                    <img src="~/img/PhongHoiThao.jpg"
+                         asp-append-version="true"
+                         alt="Ưu đãi đặc biệt"
+                         class="pricing-image" />
+                    <div class="card-body-pricing">
+                        <h3 class="pricing-name">Ưu Đãi Đặc Biệt</h3>
+                        <p class="pricing-description">
+                            Gói linh hoạt dành cho khách đặt phòng thường xuyên
+                            hoặc có nhu cầu nhiều giờ trong tháng.
+                        </p>
+                        <div class="pricing-divider"></div>
+                        <div class="pricing-price">Liên hệ</div>
+                    </div>
+                    <div class="card-footer-pricing">
+                        <button class="btn btn-outline-danger btn-pricing"
+                                onclick="location.href='/Contact'">
+                            Liên hệ ngay
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. PACKAGE OPTIONS -->
+    <section class="pricing-section">
+        <h2 class="section-title">Gói Phòng Trọn Gói</h2>
+        <p class="section-subtitle">
+            Các gói trọn gói theo nửa ngày hoặc cả ngày, tiết kiệm cho doanh nghiệp
+            khi tổ chức đào tạo, workshop hoặc hội nghị.
+        </p>
+
+        <div class="row g-4">
+            <!-- Standard Package -->
+            <div class="col-md-4">
+                <div class="card-pricing h-100">
+                    <img src="~/img/PhongHoiNghi.jpg"
+                         asp-append-version="true"
+                         alt="Gói tiêu chuẩn"
+                         class="pricing-image" />
+                    <div class="card-body-pricing">
+                        <h3 class="pricing-name">Gói Tiêu Chuẩn</h3>
+                        <p class="pricing-description">
+                            Thuê phòng tiêu chuẩn trong 4 giờ, kèm nước uống và hỗ trợ kỹ thuật cơ bản.
+                        </p>
+                        <div class="pricing-divider"></div>
+                        <div class="pricing-price">900.000đ/gói</div>
+                    </div>
+                    <div class="card-footer-pricing">
+                        <button class="btn btn-danger btn-pricing"
+                                onclick="location.href='/Bookings/Create'">
+                            Đặt gói
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Premium Package -->
+            <div class="col-md-4">
+                <div class="card-pricing featured h-100">
+                    <img src="~/img/PhongWorkshop.jpg"
+                         asp-append-version="true"
+                         alt="Gói cao cấp"
+                         class="pricing-image" />
+                    <div class="card-body-pricing">
+                        <h3 class="pricing-name">Gói Cao Cấp</h3>
+                        <p class="pricing-description">
+                            Phòng workshop hoặc phòng cao cấp, sử dụng trong 8 giờ,
+                            kèm set teabreak nhẹ cho khách tham dự.
+                        </p>
+                        <div class="pricing-divider"></div>
+                        <div class="pricing-price">1.600.000đ/gói</div>
+                    </div>
+                    <div class="card-footer-pricing">
+                        <button class="btn btn-pricing"
+                                onclick="location.href='/Bookings/Create'">
+                            Giữ chỗ ngay
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Executive Package -->
+            <div class="col-md-4">
+                <div class="card-pricing h-100">
+                    <img src="~/img/PhongsangTao.jpg"
+                         asp-append-version="true"
+                         alt="Gói executive"
+                         class="pricing-image" />
+                    <div class="card-body-pricing">
+                        <h3 class="pricing-name">Gói Sự Kiện / Executive</h3>
+                        <p class="pricing-description">
+                            Dành cho hội thảo hoặc sự kiện nội bộ cả ngày,
+                            có thể tùy chỉnh setup, backdrop và dịch vụ teabreak.
+                        </p>
+                        <div class="pricing-divider"></div>
+                        <div class="pricing-price">Liên hệ</div>
+                    </div>
+                    <div class="card-footer-pricing">
+                        <button class="btn btn-outline-danger btn-pricing"
+                                onclick="location.href='/Contact'">
+                            Nhận tư vấn
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. CURRENT PROMOTIONS -->
+    <section class="pricing-section">
+        <h2 class="section-title">Khuyến Mãi Hiện Tại</h2>
+        <p class="section-subtitle">
+            Tận dụng các chương trình ưu đãi để tối ưu chi phí đặt phòng tại Web Booking.
+        </p>
+
+        <div class="row g-4">
+            <!-- 10-hour package -->
+            <div class="col-md-4">
+                <div class="card-pricing h-100">
+                    <img src="~/img/PhongHoiNghi.jpg"
+                         asp-append-version="true"
+                         alt="Gói 10 giờ"
+                         class="pricing-image" />
+                    <div class="card-body-pricing">
+                        <h3 class="pricing-name">Gói 10 Giờ</h3>
+                        <p class="pricing-description">
+                            Đặt trước 10 giờ phòng họp trong tháng, tặng thêm 1 giờ sử dụng miễn phí.
+                        </p>
+                        <div class="pricing-divider"></div>
+                        <div class="pricing-price">Giảm 10%</div>
+                    </div>
+                    <div class="card-footer-pricing">
+                        <button class="btn btn-danger btn-pricing"
+                                onclick="location.href='/Bookings/Create'">
+                            Đặt ngay
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Premium upgrade -->
+            <div class="col-md-4">
+                <div class="card-pricing featured h-100">
+                    <img src="~/img/PhongVip.jpg"
+                         asp-append-version="true"
+                         alt="Nâng cấp premium"
+                         class="pricing-image" />
+                    <div class="card-body-pricing">
+                        <h3 class="pricing-name">Nâng Cấp Premium</h3>
+                        <p class="pricing-description">
+                            Nâng cấp từ phòng tiêu chuẩn lên phòng cao cấp với chi phí ưu đãi
+                            cho các buổi họp quan trọng.
+                        </p>
+                        <div class="pricing-divider"></div>
+                        <div class="pricing-price">Ưu đãi đặc biệt</div>
+                    </div>
+                    <div class="card-footer-pricing">
+                        <button class="btn btn-pricing"
+                                onclick="location.href='/Bookings/Create'">
+                            Nâng cấp ngay
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Corporate package -->
+            <div class="col-md-4">
+                <div class="card-pricing h-100">
+                    <img src="~/img/PhongHoiThao.jpg"
+                         asp-append-version="true"
+                         alt="Gói doanh nghiệp"
+                         class="pricing-image" />
+                    <div class="card-body-pricing">
+                        <h3 class="pricing-name">Gói Doanh Nghiệp</h3>
+                        <p class="pricing-description">
+                            Gói hợp đồng dành cho doanh nghiệp sử dụng phòng họp thường xuyên,
+                            linh hoạt về lịch và hình thức thanh toán.
+                        </p>
+                        <div class="pricing-divider"></div>
+                        <div class="pricing-price">Thỏa thuận</div>
+                    </div>
+                    <div class="card-footer-pricing">
+                        <button class="btn btn-outline-danger btn-pricing"
+                                onclick="location.href='/Contact'">
+                            Liên hệ tư vấn
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</div>

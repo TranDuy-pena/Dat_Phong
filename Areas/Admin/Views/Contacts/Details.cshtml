@@ -1,0 +1,281 @@
+﻿@model WebApplication4.Models.ContactMessage
+
+@{
+    ViewData["Title"] = "Chi tiết Liên hệ";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">
+        <i class="fas fa-eye me-2"></i>@ViewData["Title"]
+    </h1>
+    <div>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-2"></i>Quay lại danh sách
+        </a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-tag me-2"></i>Thông tin liên hệ
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td width="120"><strong>Mã liên hệ:</strong></td>
+                                <td>
+                                    <span class="badge bg-dark">#@Model.Id</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Họ tên:</strong></td>
+                                <td>
+                                    <i class="fas fa-user me-2 text-muted"></i>
+                                    @Model.Name
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Email:</strong></td>
+                                <td>
+                                    <i class="fas fa-envelope me-2 text-muted"></i>
+                                    <a href="mailto:@Model.Email" class="text-decoration-none">@Model.Email</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Ngày gửi:</strong></td>
+                                <td>
+                                    <i class="fas fa-calendar me-2 text-muted"></i>
+                                    @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                    <div class="col-md-6">
+                        <table class="table table-borderless">
+                            <tr>
+                                <td width="120"><strong>Trạng thái:</strong></td>
+                                <td>
+                                    @if (Model.IsRead)
+                                    {
+                                        <span class="badge bg-success fs-6">
+                                            <i class="fas fa-check me-1"></i>Đã đọc
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-warning text-dark fs-6">
+                                            <i class="fas fa-clock me-1"></i>Chưa đọc
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Tài khoản:</strong></td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(Model.UserId))
+                                    {
+                                        <span class="badge bg-info">
+                                            <i class="fas fa-user-check me-1"></i>Thành viên
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-user me-1"></i>Khách vãng lai
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                            <tr>
+                                <td><strong>Thời gian:</strong></td>
+                                <td>
+                                    <small class="text-muted">
+                                        @{
+                                            var timeAgo = DateTime.Now - Model.CreatedAt;
+                                            if (timeAgo.TotalDays >= 1)
+                                            {
+                                                <text>@((int)timeAgo.TotalDays) ngày trước</text>
+                                            }
+                                            else if (timeAgo.TotalHours >= 1)
+                                            {
+                                                <text>@((int)timeAgo.TotalHours) giờ trước</text>
+                                            }
+                                            else
+                                            {
+                                                <text>@((int)timeAgo.TotalMinutes) phút trước</text>
+                                            }
+                                        }
+                                    </small>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-file-alt me-2"></i>Nội dung chi tiết
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-4">
+                    <h6 class="text-primary mb-2">
+                        <i class="fas fa-heading me-2"></i>Tiêu đề
+                    </h6>
+                    <p class="fs-5 border-start border-3 border-primary ps-3 py-1">@Model.Subject</p>
+                </div>
+
+                <div>
+                    <h6 class="text-primary mb-2">
+                        <i class="fas fa-align-left me-2"></i>Nội dung tin nhắn
+                    </h6>
+                    <div class="border rounded p-4 bg-light">
+                        <p class="mb-0" style="white-space: pre-line; line-height: 1.6;">@Model.Message</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-cogs me-2"></i>Thao tác
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    @if (!Model.IsRead)
+                    {
+                        <form asp-action="MarkAsRead" method="post">
+                            <input type="hidden" name="id" value="@Model.Id" />
+                            <button type="submit" class="btn btn-success w-100 mb-2">
+                                <i class="fas fa-check me-2"></i>Đánh dấu đã đọc
+                            </button>
+                        </form>
+                    }
+                    else
+                    {
+                        <button class="btn btn-outline-success w-100 mb-2" disabled>
+                            <i class="fas fa-check-double me-2"></i>Đã đọc
+                        </button>
+                    }
+
+                    <!-- Nút trả lời email -->
+                    <a href="mailto:@Model.Email?subject=Phản hồi: @Model.Subject&body=Kính chào @Model.Name,%0D%0A%0D%0ACảm ơn bạn đã liên hệ với chúng tôi.%0D%0A%0D%0A"
+                       class="btn btn-primary w-100 mb-2">
+                        <i class="fas fa-reply me-2"></i>Trả lời email
+                    </a>
+
+                    <!-- Nút xóa -->
+                    <form asp-action="Delete" method="post" class="d-grid">
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger w-100"
+                                onclick="return confirm('Bạn có chắc chắn muốn xóa liên hệ này? Hành động này không thể hoàn tác.')">
+                            <i class="fas fa-trash me-2"></i>Xóa liên hệ
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Thông tin thống kê -->
+        <div class="card shadow-sm mt-4">
+            <div class="card-header bg-light">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Thông tin
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-envelope-open-text fa-2x text-primary mb-2"></i>
+                        <h6>Liên hệ từ</h6>
+                        @if (!string.IsNullOrEmpty(Model.UserId))
+                        {
+                            <span class="badge bg-success">Thành viên</span>
+                            <p class="small text-muted mt-1 mb-0">Tài khoản đã đăng ký</p>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Khách</span>
+                            <p class="small text-muted mt-1 mb-0">Khách vãng lai</p>
+                        }
+                    </div>
+                    <hr>
+                    <div class="small text-muted">
+                        <i class="fas fa-clock me-1"></i>
+                        Gửi lúc: @Model.CreatedAt.ToString("HH:mm")<br>
+                        <i class="fas fa-calendar me-1"></i>
+                        Ngày: @Model.CreatedAt.ToString("dd/MM/yyyy")
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận xóa (tùy chọn) -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Xác nhận xóa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Bạn có chắc chắn muốn xóa liên hệ này? Hành động này không thể hoàn tác.</p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Tất cả thông tin về liên hệ này sẽ bị xóa vĩnh viễn.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <form asp-action="Delete" method="post" class="d-inline">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger">Xóa vĩnh viễn</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Xử lý nút xóa với modal
+            const deleteButtons = document.querySelectorAll('form[asp-action="Delete"] button');
+            deleteButtons.forEach(button => {
+                button.addEventListener('click', function(e) {
+                    if (!confirm('Bạn có chắc chắn muốn xóa liên hệ này? Hành động này không thể hoàn tác.')) {
+                        e.preventDefault();
+                    }
+                });
+            });
+
+            // Thêm hiệu ứng cho các thao tác
+            const actionButtons = document.querySelectorAll('.btn');
+            actionButtons.forEach(button => {
+                button.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-1px)';
+                });
+                button.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0)';
+                });
+            });
+        });
+    </script>
+}

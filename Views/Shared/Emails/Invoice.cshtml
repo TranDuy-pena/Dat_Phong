@@ -1,0 +1,281 @@
+﻿@model WebApplication4.Models.Emails.InvoiceEmailModel
+@using System.Globalization
+@{
+    Layout = null;
+
+    var vi = CultureInfo.GetCultureInfo("vi-VN");
+    string Money(decimal v) => string.Format(vi, "{0:c0}", v);
+
+    // ưu tiên lấy từ model (nếu bạn đã set ở controller)
+    var invoiceNo = !string.IsNullOrWhiteSpace(Model.InvoiceCode) ? Model.InvoiceCode : Model.BookingCode;
+    var invoiceDate = (Model.IssueDate != default) ? Model.IssueDate : DateTime.Now;
+    var statusText = !string.IsNullOrWhiteSpace(Model.StatusText) ? Model.StatusText : "Đã thanh toán";
+
+    var useDate = Model.StartTime;
+    var timeRange = $"{Model.StartTime:HH:mm} – {Model.EndTime:HH:mm}";
+
+    // items: nếu controller đã build thì sẽ có (phòng + tiện ích)
+    var items = Model.Items ?? new List<WebApplication4.Models.Emails.InvoiceEmailItem>();
+    var hasItems = items.Count > 0;
+
+    // Nếu chưa build Items, fallback 1 dòng đặt phòng
+    if (!hasItems)
+    {
+        items = new List<WebApplication4.Models.Emails.InvoiceEmailItem>
+        {
+            new WebApplication4.Models.Emails.InvoiceEmailItem
+            {
+                Stt = 1,
+                SoLuong = 1,
+                MoTa = $"Đặt phòng: {Model.RoomName}\n{useDate:dd/MM/yyyy} • {timeRange}",
+                DonGia = Model.Subtotal,
+                ThanhTien = Model.Subtotal
+            }
+        };
+        hasItems = true;
+    }
+}
+
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Hóa đơn đặt phòng</title>
+</head>
+
+<body style="margin:0;padding:0;background:#f5f6f8;font-family:'Times New Roman', Times, serif;">
+    <!-- wrapper -->
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#f5f6f8;padding:24px 0;font-family:'Times New Roman', Times, serif;">
+        <tr>
+            <td align="center">
+
+                <!-- card -->
+                <table role="presentation" cellpadding="0" cellspacing="0" width="640"
+                       style="width:640px;max-width:640px;background:#ffffff;border-radius:12px;overflow:hidden;
+                              box-shadow:0 8px 24px rgba(0,0,0,.06);font-family:'Times New Roman', Times, serif;">
+                    <!-- header -->
+                    <tr>
+                        <td style="padding:22px 24px;border-bottom:1px solid #e9ecef;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <td style="vertical-align:top;">
+                                        <div style="font-size:18px;font-weight:700;color:#111827;font-family:'Times New Roman', Times, serif;">
+                                            Web Booking
+                                        </div>
+                                        <div style="font-size:12px;color:#6b7280;line-height:18px;margin-top:4px;font-family:'Times New Roman', Times, serif;">
+                                            @(string.IsNullOrWhiteSpace(Model.Building) ? "" : Model.Building)<br />
+                                            Email hỗ trợ: <span style="color:#111827;">@Model.CustomerEmail</span>
+                                        </div>
+                                    </td>
+
+                                    <td align="right" style="vertical-align:top;">
+                                        <div style="font-size:28px;font-weight:800;letter-spacing:2px;color:#2f855a;font-family:'Times New Roman', Times, serif;">
+                                            HÓA ĐƠN
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- info blocks -->
+                    <tr>
+                        <td style="padding:18px 24px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <!-- Bill To -->
+                                    <td style="vertical-align:top;width:50%;padding-right:10px;">
+                                        <div style="font-size:12px;color:#6b7280;margin-bottom:6px;font-family:'Times New Roman', Times, serif;">
+                                            Thanh toán cho
+                                        </div>
+                                        <div style="font-size:14px;color:#111827;font-weight:700;font-family:'Times New Roman', Times, serif;">
+                                            @Model.CustomerName
+                                        </div>
+                                        <div style="font-size:13px;color:#374151;line-height:18px;font-family:'Times New Roman', Times, serif;">
+                                            @Model.CustomerEmail
+                                        </div>
+
+                                        <div style="height:12px;"></div>
+
+                                        <div style="font-size:13px;color:#111827;line-height:20px;font-family:'Times New Roman', Times, serif;">
+                                            <b>Phòng:</b> @Model.RoomName<br />
+                                            <b>Ngày:</b> @useDate.ToString("dd/MM/yyyy")<br />
+                                            <b>Giờ:</b> @timeRange
+                                        </div>
+                                    </td>
+
+                                    <!-- Invoice meta -->
+                                    <td style="vertical-align:top;width:50%;padding-left:10px;">
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                               style="border:1px solid #e5e7eb;border-radius:10px;">
+                                            <tr>
+                                                <td style="padding:12px 14px;">
+                                                    <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                                                        <tr>
+                                                            <td style="font-size:12px;color:#6b7280;font-family:'Times New Roman', Times, serif;">Mã hóa đơn</td>
+                                                            <td align="right" style="font-size:12px;color:#111827;font-weight:700;font-family:'Times New Roman', Times, serif;">
+                                                                @invoiceNo
+                                                            </td>
+                                                        </tr>
+                                                        <tr><td colspan="2" style="height:8px;"></td></tr>
+                                                        <tr>
+                                                            <td style="font-size:12px;color:#6b7280;font-family:'Times New Roman', Times, serif;">Ngày lập</td>
+                                                            <td align="right" style="font-size:12px;color:#111827;font-family:'Times New Roman', Times, serif;">
+                                                                @invoiceDate.ToString("dd/MM/yyyy")
+                                                            </td>
+                                                        </tr>
+                                                        <tr><td colspan="2" style="height:8px;"></td></tr>
+                                                        <tr>
+                                                            <td style="font-size:12px;color:#6b7280;font-family:'Times New Roman', Times, serif;">Trạng thái</td>
+                                                            <td align="right" style="font-size:12px;color:#2f855a;font-weight:700;font-family:'Times New Roman', Times, serif;">
+                                                                @statusText
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- items table -->
+                    <tr>
+                        <td style="padding:0 24px 18px 24px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                   style="border-collapse:separate;border-spacing:0;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden;font-family:'Times New Roman', Times, serif;">
+                                <!-- table header -->
+                                <tr>
+                                    <td style="background:#2f855a;color:#ffffff;font-size:12px;padding:10px 12px;font-weight:700;font-family:'Times New Roman', Times, serif;width:60px;">
+                                        SL
+                                    </td>
+                                    <td style="background:#2f855a;color:#ffffff;font-size:12px;padding:10px 12px;font-weight:700;font-family:'Times New Roman', Times, serif;">
+                                        Mô tả
+                                    </td>
+                                    <td align="right" style="background:#2f855a;color:#ffffff;font-size:12px;padding:10px 12px;font-weight:700;font-family:'Times New Roman', Times, serif;width:140px;">
+                                        Đơn giá
+                                    </td>
+                                    <td align="right" style="background:#2f855a;color:#ffffff;font-size:12px;padding:10px 12px;font-weight:700;font-family:'Times New Roman', Times, serif;width:140px;">
+                                        Thành tiền
+                                    </td>
+                                </tr>
+
+                                @foreach (var it in items)
+                                {
+                                    <tr>
+                                        <td style="font-size:13px;color:#111827;padding:12px;border-top:1px solid #e5e7eb;font-family:'Times New Roman', Times, serif;vertical-align:top;">
+                                            @it.SoLuong
+                                        </td>
+
+                                        <td style="font-size:13px;color:#111827;padding:12px;border-top:1px solid #e5e7eb;font-family:'Times New Roman', Times, serif;vertical-align:top;">
+                                            <div style="white-space:pre-line;">
+                                                @it.MoTa
+                                            </div>
+                                        </td>
+
+                                        <td align="right" style="font-size:13px;color:#111827;padding:12px;border-top:1px solid #e5e7eb;font-family:'Times New Roman', Times, serif;vertical-align:top;">
+                                            @Money(it.DonGia)
+                                        </td>
+
+                                        <td align="right" style="font-size:13px;color:#111827;padding:12px;border-top:1px solid #e5e7eb;font-family:'Times New Roman', Times, serif;font-weight:700;vertical-align:top;">
+                                            @Money(it.ThanhTien)
+                                        </td>
+                                    </tr>
+                                }
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- totals -->
+                    <tr>
+                        <td style="padding:0 24px 20px 24px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-family:'Times New Roman', Times, serif;">
+                                <tr>
+                                    <td style="width:50%;"></td>
+                                    <td style="width:50%;">
+                                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                                               style="border-collapse:collapse;font-family:'Times New Roman', Times, serif;">
+                                            <tr>
+                                                <td style="font-size:13px;color:#6b7280;padding:6px 0;font-family:'Times New Roman', Times, serif;">
+                                                    Tạm tính
+                                                </td>
+                                                <td align="right" style="font-size:13px;color:#111827;padding:6px 0;font-family:'Times New Roman', Times, serif;">
+                                                    @Money(Model.Subtotal)
+                                                </td>
+                                            </tr>
+
+                                            <tr>
+                                                <td style="font-size:13px;color:#6b7280;padding:6px 0;font-family:'Times New Roman', Times, serif;">
+                                                    Mã giảm giá
+                                                </td>
+                                                <td align="right" style="font-size:13px;color:#111827;padding:6px 0;font-family:'Times New Roman', Times, serif;">
+                                                    -@Money(Model.Discount)
+                                                </td>
+                                            </tr>
+
+                                            <tr>
+                                                <td colspan="2" style="border-top:1px solid #e5e7eb;padding-top:10px;"></td>
+                                            </tr>
+
+                                            <tr>
+                                                <td style="font-size:15px;color:#111827;font-weight:800;padding:8px 0;font-family:'Times New Roman', Times, serif;">
+                                                    Tổng thanh toán
+                                                </td>
+                                                <td align="right" style="font-size:16px;color:#2f855a;font-weight:900;padding:8px 0;font-family:'Times New Roman', Times, serif;">
+                                                    @Money(Model.Total)
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- CTA -->
+                    <tr>
+                        <td style="padding:0 24px 24px 24px;">
+                            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-family:'Times New Roman', Times, serif;">
+                                <tr>
+                                    <td align="center">
+                                        <a href="@Model.ManageUrl"
+                                           style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;
+                                                  font-size:14px;font-weight:700;
+                                                  padding:12px 18px;border-radius:10px;font-family:'Times New Roman', Times, serif;">
+                                            Quản lý đặt chỗ
+                                        </a>
+
+                                        <div style="font-size:12px;color:#6b7280;margin-top:12px;font-family:'Times New Roman', Times, serif;">
+                                            Cảm ơn bạn đã sử dụng dịch vụ!
+                                        </div>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- footer -->
+                    <tr>
+                        <td style="padding:14px 24px;background:#f9fafb;border-top:1px solid #e5e7eb;font-family:'Times New Roman', Times, serif;">
+                            <div style="font-size:12px;color:#6b7280;line-height:18px;font-family:'Times New Roman', Times, serif;">
+                                Điều khoản &amp; ghi chú:
+                                <ul style="margin:8px 0 0 18px;padding:0;">
+                                    <li>Vui lòng kiểm tra lại thông tin phòng, thời gian trước khi đến.</li>
+                                    <li>Nếu cần hỗ trợ, hãy phản hồi email này hoặc liên hệ bộ phận CSKH.</li>
+                                </ul>
+                                <div style="margin-top:10px;">© @DateTime.Now.Year – Web Booking</div>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
+                <!-- /card -->
+
+            </td>
+        </tr>
+    </table>
+    <!-- /wrapper -->
+</body>
+</html>
