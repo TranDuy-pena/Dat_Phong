@@ -102,7 +102,7 @@
                 color: #6c757d;
             }
 
-        /* Packages */
+        /* Packages (giữ lại CSS cũng không sao, nhưng không còn dùng nữa) */
         .package-card {
             border-radius: 14px;
             border: none;
@@ -172,7 +172,9 @@
 
     <div class="section-divider"></div>
 
-    @{ var i = 0; }
+    @{
+        var i = 0;
+    }
     @foreach (var room in (Model ?? Enumerable.Empty<WebApplication4.Models.Room>()))
     {
         var isEven = (i % 2 == 1);
@@ -180,10 +182,10 @@
         var textColClass = isEven ? "col-lg-6 order-lg-1" : "col-lg-6";
         var imgUrl = string.IsNullOrWhiteSpace(room.ImageUrl) ? "~/img/PhongNho.jpg" : room.ImageUrl;
         var features = room.RoomFeatures?.Select(x => x.Feature?.Name)
-            .Where(x => !string.IsNullOrWhiteSpace(x))
-            .Distinct()
-            .Take(3)
-            .ToList() ?? new List<string>();
+        .Where(x => !string.IsNullOrWhiteSpace(x))
+        .Distinct()
+        .Take(3)
+        .ToList() ?? new List<string>();
 
         <div class="room-row row align-items-center g-4">
             <div class="@imgColClass">
@@ -270,62 +272,6 @@
                         họp dài, tập trung vào nội dung quan trọng.
                     </p>
                 </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Booking details -->
-    <div class="booking-details">
-        <h2 class="page-title" style="font-size:2rem;">
-            Thông Tin Đặt Phòng
-        </h2>
-        <p>
-            Để đặt phòng hoặc nhận tư vấn, vui lòng liên hệ
-            <strong>info@webbooking.com</strong> hoặc gọi
-            <strong>(555) 123-4567</strong>.
-        </p>
-    </div>
-
-    <!-- Packages -->
-    <div class="row g-4 mt-2 mb-5 justify-content-center">
-        <div class="col-md-4">
-            <div class="package-card h-100">
-                <div class="package-name">Gói Cơ Bản</div>
-                <p class="package-desc">
-                    Phù hợp cho họp nhóm nhỏ, thời lượng ngắn hoặc buổi làm việc nhanh.
-                </p>
-                <div class="package-price">$50/hour</div>
-                <a asp-controller="Rooms" asp-action="Index"
-                   class="btn btn-outline-danger">
-                    Xem phòng phù hợp
-                </a>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="package-card featured h-100">
-                <div class="package-name">Gói Tiêu Chuẩn</div>
-                <p class="package-desc">
-                    Lựa chọn phổ biến cho họp nhóm trung bình, đào tạo và workshop.
-                </p>
-                <div class="package-price">$75/hour</div>
-                <a asp-controller="Rooms" asp-action="Index"
-                   class="btn btn-outline-danger">
-                    Xem phòng phù hợp
-                </a>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="package-card h-100">
-                <div class="package-name">Gói Nâng Cao</div>
-                <p class="package-desc">
-                    Dành cho sự kiện lớn, hội thảo hoặc những buổi họp quan trọng cần
-                    nhiều tiện ích kèm theo.
-                </p>
-                <div class="package-price">$100/hour</div>
-                <a asp-controller="Rooms" asp-action="Index"
-                   class="btn btn-outline-danger">
-                    Xem phòng phù hợp
-                </a>
             </div>
         </div>
     </div>

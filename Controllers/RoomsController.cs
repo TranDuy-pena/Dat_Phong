@@ -33,57 +33,7 @@ namespace WebApplication4.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(DateTime? date, TimeSpan? start, TimeSpan? end, int? minCapacity, string? equipments)
         {
-            // --- ✅ Seed dữ liệu phòng nếu chưa có ---
-            if (!await _db.Rooms.AnyAsync())
-            {
-                var featureWifi = new RoomFeature { Name = "WiFi", IconClass = "fas fa-wifi" };
-                var featureProjector = new RoomFeature { Name = "Projector", IconClass = "fas fa-video" };
-                var featureMicro = new RoomFeature { Name = "Micro", IconClass = "fas fa-microphone" };
-                var featureWhiteboard = new RoomFeature { Name = "Bảng trắng", IconClass = "fas fa-chalkboard" };
-                var featureAircon = new RoomFeature { Name = "Điều hòa", IconClass = "fas fa-fan" };
-
-                _db.RoomFeatures.AddRange(featureWifi, featureProjector, featureMicro, featureWhiteboard, featureAircon);
-                await _db.SaveChangesAsync();
-
-                var rooms = new List<Room>
-                {
-                    new Room { Name="Phòng họp nhỏ",  Location="Tầng 1", Capacity=4,  PricePerHour=90000,  ImageUrl="/img/PhongNho.jpg",      Description="Có TV, bảng trắng." },
-                    new Room { Name="Phòng hội thảo", Location="Tầng 2", Capacity=8,  PricePerHour=150000, ImageUrl="/img/PhongHoiThao.jpg",  Description="Máy chiếu, bảng trắng, wifi." },
-                    new Room { Name="Phòng hội nghị", Location="Tầng 3", Capacity=12, PricePerHour=250000, ImageUrl="/img/PhongHoiNghi.jpg",  Description="Micro, màn chiếu." },
-                    new Room { Name="Phòng sáng tạo", Location="Tầng 4", Capacity=8,  PricePerHour=120000, ImageUrl="/img/PhongSangTao.jpg",  Description="Không gian mở, bảng viết." },
-                    new Room { Name="Phòng workshop", Location="Tầng 5", Capacity=20, PricePerHour=180000, ImageUrl="/img/PhongWorkshop.jpg", Description="Máy chiếu, micro, loa." },
-                    new Room { Name="Phòng đào tạo",  Location="Tầng 6", Capacity=30, PricePerHour=300000, ImageUrl="/img/PhongVip.jpg",      Description="Full tiện nghi, micro, projector." },
-                };
-                _db.Rooms.AddRange(rooms);
-                await _db.SaveChangesAsync();
-
-                var maps = new List<RoomFeatureMap>
-                {
-                    new RoomFeatureMap { RoomId=rooms[0].Id, FeatureId=featureWifi.Id },
-                    new RoomFeatureMap { RoomId=rooms[0].Id, FeatureId=featureWhiteboard.Id },
-
-                    new RoomFeatureMap { RoomId=rooms[1].Id, FeatureId=featureWifi.Id },
-                    new RoomFeatureMap { RoomId=rooms[1].Id, FeatureId=featureProjector.Id },
-                    new RoomFeatureMap { RoomId=rooms[1].Id, FeatureId=featureWhiteboard.Id },
-
-                    new RoomFeatureMap { RoomId=rooms[2].Id, FeatureId=featureMicro.Id },
-                    new RoomFeatureMap { RoomId=rooms[2].Id, FeatureId=featureAircon.Id },
-
-                    new RoomFeatureMap { RoomId=rooms[3].Id, FeatureId=featureWifi.Id },
-                    new RoomFeatureMap { RoomId=rooms[3].Id, FeatureId=featureWhiteboard.Id },
-
-                    new RoomFeatureMap { RoomId=rooms[4].Id, FeatureId=featureProjector.Id },
-                    new RoomFeatureMap { RoomId=rooms[4].Id, FeatureId=featureMicro.Id },
-                    new RoomFeatureMap { RoomId=rooms[4].Id, FeatureId=featureAircon.Id },
-
-                    new RoomFeatureMap { RoomId=rooms[5].Id, FeatureId=featureProjector.Id },
-                    new RoomFeatureMap { RoomId=rooms[5].Id, FeatureId=featureMicro.Id },
-                    new RoomFeatureMap { RoomId=rooms[5].Id, FeatureId=featureAircon.Id },
-                    new RoomFeatureMap { RoomId=rooms[5].Id, FeatureId=featureWifi.Id },
-                };
-                _db.RoomFeatureMaps.AddRange(maps);
-                await _db.SaveChangesAsync();
-            }
+            // ✅ FIX: ĐÃ XÓA seed dữ liệu trong GET Index (seed phải làm ở startup/Program.cs)
 
             IQueryable<Room> qRooms = _db.Rooms
                 .AsNoTracking()

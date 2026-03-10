@@ -2,7 +2,23 @@
 @model Booking
 @{
     ViewData["Title"] = "Chi tiết đơn " + Model.Id;
+
+    // Format thời gian sạch đẹp
+    var timeText = $"{Model.StartTime:dd/MM/yyyy HH:mm} – {Model.EndTime:dd/MM/yyyy HH:mm}";
+
+    // Map trạng thái EN -> VN (hiển thị)
+    var statusMap = new Dictionary<string, string>
+    {
+        ["PendingPayment"] = "Chờ thanh toán",
+        ["Processing"] = "Đang xử lý",
+        ["Booked"] = "Đã đặt",
+        ["Completed"] = "Hoàn thành",
+        ["Cancelled"] = "Đã hủy"
+    };
+
+    var statusList = new[] { "PendingPayment", "Processing", "Booked", "Completed", "Cancelled" };
 }
+
 <h2 class="mb-3">Đơn #@Model.Id</h2>
 
 <div class="row g-3">
@@ -13,34 +29,47 @@
                 <dl class="row">
                     <dt class="col-sm-4">Phòng</dt>
                     <dd class="col-sm-8">@Model.Room?.Name</dd>
+
                     <dt class="col-sm-4">Khách</dt>
                     <dd class="col-sm-8">@Model.User?.Email</dd>
+
                     <dt class="col-sm-4">Thời gian</dt>
-                    <dd class="col-sm-8">@Model.StartTime:dd/MM/yyyy HH:mm – @Model.EndTime:HH:mm</dd>
+                    <dd class="col-sm-8">@timeText</dd>
+
                     <dt class="col-sm-4">Số người</dt>
                     <dd class="col-sm-8">@Model.NumberOfPeople</dd>
+
                     <dt class="col-sm-4">Ghi chú</dt>
                     <dd class="col-sm-8">@Model.SpecialRequests</dd>
+
                     <dt class="col-sm-4">Tổng</dt>
                     <dd class="col-sm-8">@Model.TotalPrice.ToString("c")</dd>
                 </dl>
             </div>
         </div>
     </div>
+
     <div class="col-md-5">
         <div class="card shadow-sm">
             <div class="card-body">
                 <h5>Trạng thái</h5>
+
                 <form asp-action="UpdateStatus" method="post" class="d-flex gap-2">
                     <input type="hidden" name="id" value="@Model.Id" />
+
                     <select name="status" class="form-select">
-                        @foreach (var st in new[] { "PendingPayment", "Processing", "Booked", "Completed", "Cancelled" })
+                        @foreach (var st in statusList)
                         {
-                            <option value="@st" selected="@(st == Model.Status)">@st</option>
+                            var text = statusMap.ContainsKey(st) ? statusMap[st] : st;
+                            <option value="@st" selected="@(st == Model.Status)">
+                                @text
+                            </option>
                         }
                     </select>
+
                     <button class="btn btn-primary">Lưu</button>
                 </form>
+
                 @if (TempData["Ok"] != null)
                 {
                     <div class="alert alert-success mt-2">@TempData["Ok"]</div>

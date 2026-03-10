@@ -1,4 +1,5 @@
 ﻿// Areas/Admin/Controllers/InvoicesController.cs
+using Microsoft.AspNetCore.Authorization; // ✅ FIX: chặn bypass admin
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OfficeOpenXml;
@@ -9,6 +10,7 @@ using WebApplication4.Models;
 namespace WebApplication4.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize(Roles = "Admin")] // ✅ FIX: chỉ Admin mới vào được /Admin/Invoices
     public class InvoicesController : Controller
     {
         private readonly AppDbContext _context;

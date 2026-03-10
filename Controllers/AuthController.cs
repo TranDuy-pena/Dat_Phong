@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.ComponentModel.DataAnnotations;
 using WebApplication4.Models;
 
@@ -42,11 +43,9 @@ namespace WebApplication4.Controllers
         [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Register(RegisterVM vm, string? returnUrl = null)
         {
-            if (!ModelState.IsValid)
-            {
-                ViewBag.ReturnUrl = returnUrl;
-                return View(vm);
-            }
+            ViewBag.ReturnUrl = returnUrl;
+
+            if (!ModelState.IsValid) return View(vm);
 
             var user = new User
             {
@@ -61,16 +60,15 @@ namespace WebApplication4.Controllers
             if (!res.Succeeded)
             {
                 foreach (var e in res.Errors) ModelState.AddModelError("", e.Description);
-                ViewBag.ReturnUrl = returnUrl;
                 return View(vm);
             }
 
+            // đảm bảo role User tồn tại (seed sẽ tạo, nhưng an toàn thêm check)
             await _userMgr.AddToRoleAsync(user, "User");
             await _signInMgr.SignInAsync(user, isPersistent: false);
 
             TempData["Ok"] = "Đăng ký và đăng nhập thành công.";
 
-            // ✅ Ưu tiên quay lại returnUrl nếu hợp lệ
             if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
                 return Redirect(returnUrl);
 
@@ -78,7 +76,6 @@ namespace WebApplication4.Controllers
         }
 
         // ===== LOGIN =====
-        // ✅ Sửa: nhận returnUrl + lưu ViewBag để View giữ lại
         [HttpGet]
         public IActionResult Login(string? returnUrl = null)
         {
@@ -87,9 +84,9 @@ namespace WebApplication4.Controllers
         }
 
         [HttpPost, ValidateAntiForgeryToken]
+        [EnableRateLimiting("login")] // ✅ Rate limit cho Login POST
         public async Task<IActionResult> Login(LoginVM vm, string? returnUrl = null)
         {
-            // ✅ Giữ returnUrl khi validation fail
             ViewBag.ReturnUrl = returnUrl;
 
             if (!ModelState.IsValid) return View(vm);
@@ -101,11 +98,13 @@ namespace WebApplication4.Controllers
                 return View(vm);
             }
 
-            var result = await _signInMgr.PasswordSignInAsync(user, vm.Password, vm.Remember, lockoutOnFailure: false);
+            var result = await _signInMgr.PasswordSignInAsync(
+                user, vm.Password, vm.Remember,
+                lockoutOnFailure: true
+            );
 
             if (result.Succeeded)
             {
-                // ✅ QUAN TRỌNG: quay lại trang đặt phòng nếu có returnUrl hợp lệ
                 if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl))
                     return Redirect(returnUrl);
 
@@ -124,10 +123,19 @@ namespace WebApplication4.Controllers
             return View(vm);
         }
 
+        // ===== LOGOUT =====
+        [HttpPost, ValidateAntiForgeryToken]
         public async Task<IActionResult> Logout()
         {
             await _signInMgr.SignOutAsync();
             return RedirectToAction("Index", "Home");
+        }
+
+        // (Optional) trang AccessDenied nếu bạn muốn dùng /Auth/Denied
+        [HttpGet]
+        public IActionResult Denied()
+        {
+            return View();
         }
     }
 }

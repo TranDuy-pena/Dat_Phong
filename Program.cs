@@ -1,11 +1,15 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
-using WebApplication4.Models;
-using WebApplication4.Areas.Admin.Services;
-using WebApplication4.Services;
 using OfficeOpenXml;
-using WebApplication4.Options;
 using Razor.Templating.Core;
+using System.Threading.RateLimiting;
+using WebApplication4.Areas.Admin.Services;
+using WebApplication4.Models;
+using WebApplication4.Options;
+using WebApplication4.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,20 +31,54 @@ builder.Services.AddIdentity<User, IdentityRole>(opt =>
     opt.SignIn.RequireConfirmedAccount = false;
     opt.SignIn.RequireConfirmedPhoneNumber = false;
 
-    opt.Password.RequiredLength = 6;
-    opt.Password.RequireNonAlphanumeric = false;
-    opt.Password.RequireUppercase = false;
+    // ✅ Password policy mạnh hơn (khuyến nghị cho public)
+    opt.Password.RequiredLength = 10;
+    opt.Password.RequireNonAlphanumeric = true;
+    opt.Password.RequireUppercase = true;
+    opt.Password.RequireLowercase = true;
+    opt.Password.RequireDigit = true;
+
+    // ✅ Lockout chống brute-force
+    opt.Lockout.AllowedForNewUsers = true;
+    opt.Lockout.MaxFailedAccessAttempts = 5;
+    opt.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
 })
 .AddEntityFrameworkStores<AppDbContext>()
 .AddDefaultTokenProviders();
+
+// ✅ Harden Identity auth cookie (cookie đăng nhập)
+builder.Services.ConfigureApplicationCookie(opt =>
+{
+    opt.Cookie.HttpOnly = true;
+    opt.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    opt.Cookie.SameSite = SameSiteMode.Lax; // hoặc Strict tùy flow
+    opt.SlidingExpiration = true;
+    opt.ExpireTimeSpan = TimeSpan.FromMinutes(60);
+    opt.LoginPath = "/Auth/Login";
+    opt.AccessDeniedPath = "/Auth/Denied";
+});
+
+// ✅ Rate Limiting (credential stuffing protection)
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // 10 requests / 1 phút
+    o.AddFixedWindowLimiter("login", opt =>
+    {
+        opt.Window = TimeSpan.FromMinutes(1);
+        opt.PermitLimit = 10;
+        opt.QueueLimit = 0;
+    });
+});
 
 // ===== Services =====
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<ExcelExportService>();
 
-// 4.3 update smtp
+// SMTP Options validate on start
 builder.Services
-    .AddOptions<WebApplication4.Options.SmtpOptions>()
+    .AddOptions<SmtpOptions>()
     .Bind(builder.Configuration.GetSection("Smtp"))
     .Validate(o => !string.IsNullOrWhiteSpace(o.Host), "Smtp:Host required")
     .Validate(o => o.Port > 0, "Smtp:Port required")
@@ -50,21 +88,29 @@ builder.Services
     .ValidateOnStart();
 
 builder.Services.AddTransient<IBookingEmailSender, SmtpEmailSender>();
-// End 4.3 update smtp
 
-// THÊM DÒNG NÀY - Đăng ký RoomService
+// Đăng ký RoomService
 builder.Services.AddScoped<IRoomService, RoomService>();
 
-builder.Services.AddControllersWithViews();
-builder.Services.AddRazorTemplating();  // 4.3 update
+// ✅ Global Anti-forgery (tự validate cho POST/PUT/DELETE/PATCH)
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+});
+
+builder.Services.AddRazorTemplating();
 
 // ✅ SESSION: phải đăng ký TRƯỚC builder.Build()
-builder.Services.AddDistributedMemoryCache(); // cần cho Session
+builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(30);
     options.Cookie.HttpOnly = true;
     options.Cookie.IsEssential = true;
+
+    // ✅ Harden Session cookie
+    options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+    options.Cookie.SameSite = SameSiteMode.Lax;
 });
 
 var app = builder.Build();
@@ -81,8 +127,10 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
-// ✅ SESSION: dùng sau UseRouting và trước Auth
 app.UseSession();
+
+// ✅ Rate limiter middleware (đặt sau routing là ổn)
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -102,25 +150,47 @@ app.MapControllerRoute(
 using (var scope = app.Services.CreateScope())
 {
     var sp = scope.ServiceProvider;
+
+    // Migrate DB
     var db = sp.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
-    await SeedRolesAndAdminAsync(sp);
 
-    // THÊM DÒNG NÀY - Seed data cho RoomFeatures
+    // Seed RoomFeatures (luôn seed nếu chưa có)
     await SeedRoomFeaturesAsync(db);
+}
+
+// ✅ Seed Roles/Admin: chỉ seed khi DEV hoặc SeedAdmin=true
+//    Password KHÔNG hardcode => lấy từ Env/UserSecrets: AdminSeed:Password
+using (var scope = app.Services.CreateScope())
+{
+    var sp = scope.ServiceProvider;
+    var env = sp.GetRequiredService<IWebHostEnvironment>();
+    var config = sp.GetRequiredService<IConfiguration>();
+
+    await SeedRolesAndAdminAsync(sp, config, env);
 }
 
 app.Run();
 
 // ===== Seeds =====
-static async Task SeedRolesAndAdminAsync(IServiceProvider services)
+static async Task SeedRolesAndAdminAsync(IServiceProvider services, IConfiguration config, IWebHostEnvironment env)
 {
     var roleMgr = services.GetRequiredService<RoleManager<IdentityRole>>();
     foreach (var r in new[] { "Admin", "User" })
         if (!await roleMgr.RoleExistsAsync(r)) await roleMgr.CreateAsync(new IdentityRole(r));
 
+    // Chỉ seed khi bật cờ hoặc đang DEV
+    var seedAdmin = config.GetValue<bool>("SeedAdmin");
+    if (!seedAdmin && !env.IsDevelopment()) return;
+
     var userMgr = services.GetRequiredService<UserManager<User>>();
-    var email = "admin@demo.com";
+
+    var email = (config["DefaultAdmin:Email"] ?? "admin@demo.com").Trim();
+    var pass = config["AdminSeed:Password"]; // lấy từ ENV/UserSecrets
+
+    if (string.IsNullOrWhiteSpace(pass))
+        throw new InvalidOperationException("Missing AdminSeed:Password. Set via Environment Variable/Admin UserSecrets.");
+
     var exists = await userMgr.FindByEmailAsync(email);
     if (exists == null)
     {
@@ -129,11 +199,26 @@ static async Task SeedRolesAndAdminAsync(IServiceProvider services)
             UserName = email,
             Email = email,
             FirstName = "Admin",
-            LastName = "Demo",
+            LastName = "Seed",
             EmailConfirmed = true
         };
-        var res = await userMgr.CreateAsync(admin, "Admin@123");
-        if (res.Succeeded) await userMgr.AddToRoleAsync(admin, "Admin");
+
+        var res = await userMgr.CreateAsync(admin, pass);
+        if (!res.Succeeded)
+            throw new Exception(string.Join("; ", res.Errors.Select(e => e.Description)));
+
+        var addRole = await userMgr.AddToRoleAsync(admin, "Admin");
+        if (!addRole.Succeeded)
+            throw new Exception(string.Join("; ", addRole.Errors.Select(e => e.Description)));
+    }
+    else
+    {
+        if (!await userMgr.IsInRoleAsync(exists, "Admin"))
+        {
+            var addRole = await userMgr.AddToRoleAsync(exists, "Admin");
+            if (!addRole.Succeeded)
+                throw new Exception(string.Join("; ", addRole.Errors.Select(e => e.Description)));
+        }
     }
 }
 

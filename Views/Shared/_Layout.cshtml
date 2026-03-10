@@ -388,6 +388,7 @@
                                     }
                                     <li><hr class="dropdown-divider" /></li>
                                     <li>
+                                        <!-- ✅ FIX CSRF Logout: POST + AntiForgeryToken -->
                                         <form asp-area="" asp-controller="Auth" asp-action="Logout" method="post">
                                             @Html.AntiForgeryToken()
                                             <button type="submit" class="dropdown-item text-danger">
@@ -477,7 +478,6 @@
                         <i class="fas fa-envelope"></i>
                         <span>Liên hệ</span>
                     </a>
-
                 </nav>
             </div>
 
@@ -604,14 +604,11 @@
               const code = m[1];
               const qty = parseInt(input.value || '0', 10);
 
-              // IMPORTANT:
               // RoomsController.Details hiện đang restore theo ViewBag.QueryParams[code]
-              // => ta set query key là "code" luôn (micro/projector/...)
               if (qty > 0) qs.set(code, qty);
               else qs.delete(code);
             });
 
-            // Ghép lại returnUrl
             const path = url.pathname;
             const query = qs.toString();
             return query ? `${path}?${query}` : path;
@@ -642,8 +639,8 @@
         var controller = ViewContext.RouteData.Values["controller"]?.ToString();
         var area = ViewContext.RouteData.Values["area"]?.ToString();
 
-        // THÊM "Rooms" VÀ "Equipments" VÀO DANH SÁCH ADMIN CONTROLLERS
-        var adminControllers = new[] { "Dashboard", "Orders", "Customers", "Finance", "Staff", "Promotions", "Contacts", "Activity" };
+        // ✅ FIX: thêm Rooms (và Equipments nếu có)
+        var adminControllers = new[] { "Dashboard", "Orders", "Invoices", "Rooms", "Customers", "Finance", "Staff", "Promotions", "Contacts", "Activity", "Equipments" };
         return area == "Admin" || adminControllers.Contains(controller);
     }
 

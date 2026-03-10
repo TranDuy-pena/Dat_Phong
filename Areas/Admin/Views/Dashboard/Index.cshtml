@@ -165,7 +165,9 @@
 </div>
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- ✅ FIX supply-chain: dùng self-host thay vì CDN -->
+    <!-- Đặt file tại: wwwroot/lib/chartjs/chart.umd.min.js -->
+    <script src="~/lib/chartjs/chart.umd.min.js" asp-append-version="true"></script>
 
     <!-- Đổ dữ liệu an toàn -->
     <script id="rev-data" type="application/json">
@@ -223,9 +225,7 @@
                     }
                 },
                 scales: {
-                    x: {
-                        grid: { display: false }
-                    },
+                    x: { grid: { display: false } },
                     y: {
                         beginAtZero: true,
                         suggestedMax: suggestedMax,

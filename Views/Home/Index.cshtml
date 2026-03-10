@@ -34,12 +34,9 @@
         }
 
         @@media (min-width: 992px) {
-            .hero-title
-
-        {
-            font-size: 4rem;
-        }
-
+            .hero-title {
+                font-size: 4rem;
+            }
         }
 
         .hero-subtitle {
@@ -142,16 +139,7 @@
                 color: #e9ecef;
             }
 
-        /* Contact */
-        .contact-section {
-            padding-bottom: 4rem;
-        }
-
-        .contact-form .form-control {
-            padding: 0.75rem 1rem;
-            border-radius: 8px;
-        }
-
+        /* Footer mini */
         .footer-minimal {
             border-top: 1px solid #e5e5e5;
             padding-top: 1.5rem;
@@ -175,18 +163,19 @@
             Nâng Tầm Cuộc Họp Của Bạn Ngay Hôm Nay
         </h1>
         <p class="hero-subtitle mb-5">
-            Khám phá không gian họp lý tưởng cho làm việc và hợp tác tại MeetNest.
+            Khám phá không gian họp lý tưởng cho làm việc và hợp tác tại WebBooking.
             Các phòng họp được trang bị đầy đủ với internet tốc độ cao, công cụ họp trực tuyến
             và không gian thoải mái để giúp buổi làm việc của bạn hiệu quả nhất.
         </p>
         <div class="d-flex justify-content-center gap-3">
-            <a href="#contact" class="btn btn-hero-primary">
+            <a asp-controller="Rooms" asp-action="Index" class="btn btn-hero-primary">
                 Đặt phòng ngay
             </a>
             <a href="#about" class="btn btn-outline-light btn-hero-outline">
                 Tìm hiểu thêm
             </a>
         </div>
+
     </div>
 </div>
 
@@ -195,9 +184,7 @@
     <div class="container">
         <div class="row align-items-center g-5">
             <div class="col-lg-6">
-                <h2 class="section-title mb-4">Khám Phá Web Booking
-
-                </h2>
+                <h2 class="section-title mb-4">Khám Phá Web Booking</h2>
                 <p class="section-subtitle mb-4">
                     Tại Web booking, chúng tôi xây dựng một môi trường chuyên nghiệp và truyền cảm hứng
                     cho các buổi họp và làm việc nhóm. Hệ thống phòng họp của chúng tôi được thiết kế
@@ -256,7 +243,7 @@
                             Phòng họp cao cấp dành cho các cuộc họp quan trọng, được trang bị
                             bàn họp lớn và hệ thống trình chiếu hiện đại.
                         </p>
-                        <a href="#contact" class="btn btn-outline-danger btn-sm">Tìm hiểu thêm</a>
+                        <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-danger btn-sm">Tìm hiểu thêm</a>
                     </div>
                 </div>
             </div>
@@ -270,7 +257,7 @@
                             Không gian mở, nhiều màu sắc, phù hợp cho brainstorm, workshop
                             và các buổi làm việc nhóm sáng tạo.
                         </p>
-                        <a href="#contact" class="btn btn-outline-danger btn-sm">Tìm hiểu thêm</a>
+                        <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-danger btn-sm">Tìm hiểu thêm</a>
                     </div>
                 </div>
             </div>
@@ -284,7 +271,7 @@
                             Không gian ấm cúng, phù hợp cho các buổi họp nhỏ, thảo luận nhanh
                             hoặc gặp gỡ khách hàng thân mật.
                         </p>
-                        <a href="#contact" class="btn btn-outline-danger btn-sm">Tìm hiểu thêm</a>
+                        <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-danger btn-sm">Tìm hiểu thêm</a>
                     </div>
                 </div>
             </div>
@@ -338,22 +325,31 @@
             </p>
         </div>
 
-        <div class="row g-4">
+        <!-- ✅ SỬA: 3 cột nằm trong cùng 1 row -->
+        <div class="row g-4 align-items-stretch">
             <div class="col-md-4">
                 <div class="pricing-card h-100 text-center">
-                    <h5 class="fw-bold mb-3">Phòng Tiêu Chuẩn</h5>
+                    <h5 class="fw-bold mb-3">Phòng Họp Nhỏ</h5>
                     <p class="mb-4">Phù hợp cho buổi họp nhỏ, workshop hoặc đào tạo nội bộ.</p>
-                    <div class="pricing-price">$50</div>
-                    <a href="#contact" class="btn btn-outline-danger">Đặt phòng</a>
+                    <div class="pricing-price">80.000đ</div>
+
+                    <a asp-controller="Rooms" asp-action="Details" asp-route-id="1"
+                       class="btn btn-outline-danger">
+                        Đặt phòng
+                    </a>
                 </div>
             </div>
 
             <div class="col-md-4">
                 <div class="pricing-card featured h-100 text-center">
-                    <h5 class="fw-bold mb-3">Phòng Cao Cấp</h5>
+                    <h5 class="fw-bold mb-3">Phòng Hội Thảo</h5>
                     <p class="mb-4">Không gian rộng rãi hơn, trang thiết bị hiện đại cho các buổi họp lớn.</p>
-                    <div class="pricing-price">$75</div>
-                    <a href="#contact" class="btn btn-light">Đặt phòng</a>
+                    <div class="pricing-price">150.000đ</div>
+
+                    <a asp-controller="Rooms" asp-action="Details" asp-route-id="2"
+                       class="btn btn-light">
+                        Đặt phòng
+                    </a>
                 </div>
             </div>
 
@@ -362,7 +358,7 @@
                     <h5 class="fw-bold mb-3">Ưu Đãi Đặc Biệt</h5>
                     <p class="mb-4">Đặt 10 giờ, tặng thêm 1 giờ miễn phí. Liên hệ để nhận tư vấn chi tiết.</p>
                     <div class="pricing-price">Liên hệ</div>
-                    <a href="#contact" class="btn btn-outline-danger">Nhận báo giá</a>
+                    <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-danger">Nhận báo giá</a>
                 </div>
             </div>
         </div>
@@ -395,7 +391,7 @@
                         <p class="mb-3">
                             Setup đồ ăn nhẹ, bánh ngọt, trà và cà phê giúp đội ngũ luôn tỉnh táo, tập trung.
                         </p>
-                        <a href="#contact" class="btn btn-outline-light btn-sm">Tìm hiểu thêm</a>
+                        <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-light btn-sm">Tìm hiểu thêm</a>
                     </div>
                 </div>
             </div>
@@ -408,7 +404,7 @@
                         <p class="mb-3">
                             Đội kỹ thuật viên hỗ trợ setup thiết bị, kết nối thiết bị trình chiếu và họp online.
                         </p>
-                        <a href="#contact" class="btn btn-outline-light btn-sm">Tìm hiểu thêm</a>
+                        <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-light btn-sm">Tìm hiểu thêm</a>
                     </div>
                 </div>
             </div>
@@ -421,7 +417,7 @@
                         <p class="mb-3">
                             Tùy chỉnh setup phòng họp theo nhu cầu: banner, backdrop, sơ đồ chỗ ngồi, v.v.
                         </p>
-                        <a href="#contact" class="btn btn-outline-light btn-sm">Tìm hiểu thêm</a>
+                        <a asp-controller="Home" asp-action="Contact" class="btn btn-outline-light btn-sm">Tìm hiểu thêm</a>
                     </div>
                 </div>
             </div>
@@ -429,80 +425,19 @@
     </div>
 </section>
 
-<!-- CONTACT -->
-<section id="contact" class="py-5 contact-section">
-    <div class="container">
-        <div class="row g-5">
-            <div class="col-lg-5">
-                <h2 class="section-title mb-3">Liên Hệ Với Chúng Tôi</h2>
-                <p class="section-subtitle mb-4">
-                    Hãy để lại thông tin, chúng tôi sẽ phản hồi trong thời gian sớm nhất
-                    để tư vấn gói phòng họp phù hợp cho bạn.
-                </p>
-
-                <ul class="list-unstyled mb-4">
-                    <li class="mb-2">
-                        <i class="bi bi-envelope me-2"></i> letranduy24503@gmail.com
-                    </li>
-                    <li class="mb-2">
-                        <i class="bi bi-telephone me-2"></i> 0935734449
-                    </li>
-                    <li class="mb-2">
-                        <i class="bi bi-geo-alt me-2"></i> Hẻm 289 Vườn Lài , An Phú Đông, Quận 12, TP.HCM
-                    </li>
-                </ul>
+<!-- FOOTER MINI -->
+<div class="container">
+    <div class="footer-minimal mt-4">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+            <div class="footer-logo">Web Booking</div>
+            <div>
+                © 2024 Web Booking. Đã đăng ký bản quyền.
             </div>
-
-            <div class="col-lg-7">
-                <div class="card border-0 shadow-sm contact-form">
-                    <div class="card-body p-4 p-md-5">
-                        <form>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">Họ và tên</label>
-                                    <input type="text" class="form-control" placeholder="Nhập họ tên của bạn" />
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Email</label>
-                                    <input type="email" class="form-control" placeholder="Nhập email" />
-                                </div>
-                                <div class="col-12">
-                                    <label class="form-label">Nội dung</label>
-                                    <textarea rows="4" class="form-control" placeholder="Mô tả nhu cầu đặt phòng, thời gian, số người..."></textarea>
-                                </div>
-                                <div class="col-12">
-                                    <div class="form-check mb-3">
-                                        <input class="form-check-input" type="checkbox" id="acceptTerms">
-                                        <label class="form-check-label" for="acceptTerms">
-                                            Tôi đồng ý với các điều khoản sử dụng.
-                                        </label>
-                                    </div>
-                                </div>
-                                <div class="col-12">
-                                    <button type="submit" class="btn btn-danger px-4">
-                                        Gửi yêu cầu
-                                    </button>
-                                </div>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- FOOTER MINI -->
-        <div class="footer-minimal mt-4">
-            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
-                <div class="footer-logo">Web Booking</div>
-                <div>
-                    © 2024 Web Booking. Đã đăng ký bản quyền.
-                </div>
-                <div class="d-flex gap-3">
-                    <a href="#rooms" class="text-decoration-none text-muted">Phòng họp</a>
-                    <a href="#features" class="text-decoration-none text-muted">Tiện ích</a>
-                    <a href="#pricing" class="text-decoration-none text-muted">Bảng giá</a>
-                </div>
+            <div class="d-flex gap-3">
+                <a href="#rooms" class="text-decoration-none text-muted">Phòng họp</a>
+                <a href="#features" class="text-decoration-none text-muted">Tiện ích</a>
+                <a href="#pricing" class="text-decoration-none text-muted">Bảng giá</a>
             </div>
         </div>
     </div>
-</section>
+</div>

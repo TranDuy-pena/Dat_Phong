@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization; // ✅ FIX: chặn bypass admin
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using WebApplication4.Services;
 using WebApplication4.ViewModels;
@@ -8,6 +9,7 @@ using System.Linq;
 namespace WebApplication4.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize(Roles = "Admin")] // ✅ FIX: chỉ Admin mới vào được /Admin/Rooms
     public class RoomsController : Controller
     {
         private readonly IRoomService _roomService;
@@ -132,7 +134,7 @@ namespace WebApplication4.Areas.Admin.Controllers
             return RedirectToAction("Index");
         }
 
-        // ==================== PRIVATE ==================  ==
+        // ==================== PRIVATE ====================
         private async Task LoadDropdownData()
         {
             var features = await _roomService.GetAllFeaturesAsync();

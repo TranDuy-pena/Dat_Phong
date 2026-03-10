@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization; // ✅ FIX: chặn bypass admin
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OfficeOpenXml;
 using System.ComponentModel;
@@ -11,6 +12,7 @@ using WebApplication4.Services;
 namespace WebApplication4.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [Authorize(Roles = "Admin")] // ✅ FIX: chỉ Admin mới vào được /Admin/Orders
     public class OrdersController : Controller
     {
         private readonly AppDbContext _context;
@@ -451,6 +453,7 @@ namespace WebApplication4.Areas.Admin.Controllers
 
         // ===== QUICK ACTIONS - Thao tác nhanh =====
         [HttpPost]
+        [ValidateAntiForgeryToken] // ✅ FIX CSRF
         public async Task<IActionResult> QuickAction(int id, string action)
         {
             try
@@ -787,6 +790,7 @@ namespace WebApplication4.Areas.Admin.Controllers
         }
 
         [HttpPost]
+        [ValidateAntiForgeryToken] // ✅ FIX CSRF
         public async Task<IActionResult> ExportStatisticsToExcel(DateTime fromDate, DateTime toDate)
         {
             try
@@ -807,6 +811,7 @@ namespace WebApplication4.Areas.Admin.Controllers
 
         // ===== GỬI EMAIL HÀNG LOẠT =====
         [HttpPost]
+        [ValidateAntiForgeryToken] // ✅ FIX CSRF
         public async Task<IActionResult> SendBulkEmail(string[] bookingIds, string subject, string message)
         {
             try

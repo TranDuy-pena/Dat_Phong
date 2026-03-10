@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
 	<PropertyGroup>
 		<TargetFramework>net8.0</TargetFramework>
@@ -7,7 +7,8 @@
 
 		<!-- THÊM DÒNG NÀY: đặt namespace gốc khớp tên project -->
 		<RootNamespace>WebApplication4</RootNamespace>
-	</PropertyGroup>
+	  <UserSecretsId>8f9b869d-9080-4e90-a56e-dc89db3ef7b5</UserSecretsId>
+  </PropertyGroup>
 
 	<ItemGroup>
 		<PackageReference Include="EPPlus" Version="5.8.12" />

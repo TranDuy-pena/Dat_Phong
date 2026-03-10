@@ -278,9 +278,9 @@ namespace WebApplication4.Controllers
                 }
                 catch (Exception ex)
                 {
+                    // ✅ FIX: không lộ message nội bộ cho user (Information Disclosure)
                     _logger.LogError(ex, "Send invoice failed for booking {Id}", b.Id);
-                    var msg = ex.Message + (ex.InnerException != null ? " | " + ex.InnerException.Message : "");
-                    TempData["Error"] = "Gửi email thất bại: " + msg;
+                    TempData["Error"] = "Gửi email thất bại. Vui lòng thử lại sau hoặc liên hệ quản trị.";
                 }
             }
             else
